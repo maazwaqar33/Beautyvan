@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ops, problem, stockholmLabel, type Journey } from './operations'
@@ -45,27 +46,27 @@ onBeforeUnmount(() => window.clearInterval(interval))
 <template>
   <section>
     <div class="ops-heading">
-      <h1>Flotta</h1>
+      <h1>{{ t('Flotta') }}</h1>
       <RouterLink
         class="secondary ops-link"
         :to="{ name: 'bookings' }"
-      >Öppna bokningar</RouterLink>
+      >{{ t('Öppna bokningar') }}</RouterLink>
     </div>
-    <p>Aktiva simulerade rutter. Starta rutten med statusen På väg i bokningen.</p>
+    <p>{{ t('Aktiva simulerade rutter. Starta rutten med statusen På väg i bokningen.') }}</p>
     <p
       v-if="error"
       role="alert"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <p
       v-if="loading"
       role="status"
     >
-      Hämtar rutter…
+      {{ t('Hämtar rutter…') }}
     </p>
     <p v-else-if="!journeys.length">
-      Inga aktiva simulerade rutter.
+      {{ t('Inga aktiva simulerade rutter.') }}
     </p>
     <div class="ops-cards">
       <article
@@ -75,20 +76,20 @@ onBeforeUnmount(() => window.clearInterval(interval))
       >
         <h2>{{ journey.van }}</h2>
         <p>{{ journey.driver }} · {{ journey.area }}</p>
-        <p>Simulerad ankomst om {{ journey.eta_minutes }} minuter</p>
+        <p>{{ t('Simulerad ankomst om') }} {{ journey.eta_minutes }} {{ t('minuter') }}</p>
         <progress
           :value="journey.progress"
           max="100"
-          aria-label="Simulerad rutt"
+          :aria-label="t('Simulerad rutt')"
         />
-        <p>Uppdaterad {{ stockholmLabel(journey.updated_at) }}</p>
+        <p>{{ t('Uppdaterad') }} {{ stockholmLabel(journey.updated_at) }}</p>
         <button
           class="secondary"
           type="button"
           :disabled="busy || journey.progress >= 95"
           @click="advance(journey.appointment_id)"
         >
-          Simulera nästa position
+          {{ t('Simulera nästa position') }}
         </button>
       </article>
     </div>

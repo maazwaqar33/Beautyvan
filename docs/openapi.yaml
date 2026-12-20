@@ -438,6 +438,42 @@ paths:
           description: Job queued
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/branches:
+    x-audience: admin
+    get:
+      operationId: compareAdminBranches
+      summary: Owner summary for the current company and explicitly granted branches
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsFirst'
+        - $ref: '#/components/parameters/OperationsLast'
+      responses:
+        '200':
+          description: Aggregated booking counts, booked value and active resources by permitted branch
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [branches]
+                properties:
+                  branches:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        name: { type: string }
+                        local_branch: { type: integer, enum: [0, 1] }
+                        bookings: { type: integer }
+                        completed: { type: integer }
+                        cancelled: { type: integer }
+                        no_show: { type: integer }
+                        booked_ore: { type: integer }
+                        vans: { type: integer }
+                        staff: { type: integer }
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/admin/operations/reports:
     x-audience: admin
     get:

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { nextTick, reactive, ref } from 'vue'
 import { ApiError, signIn, type AdminProfile } from './api'
 
@@ -54,19 +55,19 @@ async function verifyCode() {
 <template>
   <section class="login-card">
     <template v-if="step === 'credentials'">
-      <h1>Logga in</h1>
+      <h1>{{ t('Logga in') }}</h1>
       <p
         v-if="passwordReset"
         role="status"
       >
-        Ditt lösenord har ändrats. Använd nästa kod från din autentiseringsapp när du loggar in.
+        {{ t('Ditt lösenord har ändrats. Använd nästa kod från din autentiseringsapp när du loggar in.') }}
       </p>
       <form
         class="login-form"
         @submit.prevent="continueToAuthenticator"
       >
         <label>
-          Företagskod
+          {{ t('Företagskod') }}
           <input
             v-model="fields.organization"
             name="organization"
@@ -76,7 +77,7 @@ async function verifyCode() {
           >
         </label>
         <label>
-          E-postadress
+          {{ t('E-postadress') }}
           <input
             v-model="fields.email"
             name="email"
@@ -87,7 +88,7 @@ async function verifyCode() {
           >
         </label>
         <label>
-          Lösenord
+          {{ t('Lösenord') }}
           <input
             ref="passwordInput"
             v-model="fields.password"
@@ -102,7 +103,7 @@ async function verifyCode() {
           class="primary"
           type="submit"
         >
-          Fortsätt
+          {{ t('Fortsätt') }}
         </button>
       </form>
       <div class="sign-in-links">
@@ -111,25 +112,25 @@ async function verifyCode() {
           type="button"
           @click="emit('recover')"
         >
-          Glömt lösenord?
+          {{ t('Glömt lösenord?') }}
         </button>
         <a
           v-if="demoPreview"
           :href="demoPreview"
-        >Öppna demot med testuppgifter</a>
+        >{{ t('Öppna demot med testuppgifter') }}</a>
       </div>
     </template>
     <template v-else>
-      <h1>Verifiera inloggningen</h1>
+      <h1>{{ t('Verifiera inloggningen') }}</h1>
       <p class="verification-hint">
-        Ange den sexsiffriga koden från din autentiseringsapp.
+        {{ t('Ange den sexsiffriga koden från din autentiseringsapp.') }}
       </p>
       <form
         class="login-form"
         @submit.prevent="verifyCode"
       >
         <label>
-          Kod från autentiseringsapp
+          {{ t('Kod från autentiseringsapp') }}
           <input
             ref="codeInput"
             v-model="fields.code"
@@ -145,14 +146,14 @@ async function verifyCode() {
           v-if="message"
           role="alert"
         >
-          {{ message }}
+          {{ t(message) }}
         </p>
         <button
           class="primary"
           type="submit"
           :disabled="pending"
         >
-          {{ pending ? 'Verifierar…' : 'Verifiera och logga in' }}
+          {{ pending ? t('Verifierar…') : t('Verifiera och logga in') }}
         </button>
       </form>
       <button
@@ -161,7 +162,7 @@ async function verifyCode() {
         :disabled="pending"
         @click="returnToCredentials"
       >
-        Tillbaka
+        {{ t('Tillbaka') }}
       </button>
     </template>
   </section>

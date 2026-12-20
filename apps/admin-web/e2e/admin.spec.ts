@@ -30,6 +30,15 @@ async function useSyntheticAdminApi(page: Page) {
     if (endpoint.endsWith('/overview')) {
       return route.fulfill({ json: { vans: 2, staff: 4, customers: 8, treatments: 3, consultations: 1 } })
     }
+    if (endpoint.endsWith('/operations/appointments')) return route.fulfill({ json: { appointments: [] } })
+    if (endpoint.endsWith('/operations/reports')) {
+      const last = new URL(request.url()).searchParams.get('last')!
+      const statuses = { scheduled: 1, completed: 2, cancelled: 0, no_show: 0, on_the_way: 0, arrived: 0 }
+      return route.fulfill({ json: { daily: { [last]: statuses }, daily_value_ore: { [last]: 150000 } } })
+    }
+    if (endpoint.endsWith('/operations/data')) {
+      return route.fulfill({ json: { vans: [], staff: [], customers: [], services: [], addons: [] } })
+    }
     if (endpoint.endsWith('/appearance') && method === 'PUT') {
       expect(request.headers()['x-csrf-token']).toBe(profile.csrfToken)
       palette = request.postDataJSON().palette
@@ -83,6 +92,24 @@ test('a narrow layout stays within the viewport in light and dark modes', async 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     expect(overflow).toBe(false)
   }
+})
+
+test('language persists and overview metrics open matching bookings', async ({ page }) => {
+  await useSyntheticAdminApi(page)
+  await signIn(page)
+  await page.getByRole('button', { name: 'English' }).click()
+  await page.getByLabel('Select period').selectOption('14')
+  await expect(page).toHaveURL(/days=14/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await expect(page.getByLabel('Select period')).toHaveValue('14')
+  await page.getByRole('button', { name: 'View data' }).click()
+  await expect(page.locator('.trend-table tbody tr')).toHaveCount(14)
+  await page.locator('.metric').filter({ hasText: 'Completed' }).click()
+  await expect(page.getByLabel('Status')).toHaveValue('completed')
+  await page.getByRole('button', { name: 'Svenska' }).click()
+  await expect(page.getByRole('heading', { name: 'Bokningar' })).toBeVisible()
+  await expect(page.getByLabel('Status')).toHaveValue('completed')
 })
 
 test('continuing to the second screen does not submit credentials', async ({ page }) => {

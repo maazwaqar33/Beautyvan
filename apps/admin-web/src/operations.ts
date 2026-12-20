@@ -1,3 +1,4 @@
+import { language, t } from './i18n'
 import { ApiError, requestAdmin } from './api'
 
 export type Entity = 'categories' | 'services' | 'addons' | 'staff' | 'vans' | 'customers' | 'areas'
@@ -104,6 +105,9 @@ export interface Message {
 export interface Report {
   total: number
   statuses: Record<State, number>
+  daily_value_ore: Record<string, number>
+  daily_paid_ore: Record<string, number>
+  daily_refunded_ore: Record<string, number>
   daily: Record<string, Record<State, number>> | []
   services: Record<string, { visits: number; minutes: number }> | []
   vans: Record<string, { visits: number; minutes: number }> | []
@@ -160,7 +164,11 @@ export function problem(error: unknown, fallback: string, expired: () => void) {
     expired()
     return ''
   }
-  if (error instanceof ApiError && error.detail) return error.detail
+  if (error instanceof ApiError && error.detail) {
+    const detail = error.detail
+    if (language.value === 'en' && t(detail) === detail) return fallback
+    return detail
+  }
   return fallback
 }
 

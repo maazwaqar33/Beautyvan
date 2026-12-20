@@ -87,6 +87,30 @@ final class AdminApiTest extends TestCase
         )->getStatusCode());
     }
 
+    public function testBranchSummaryRequiresOwnerAndExplicitGrants(): void
+    {
+        $owner = $this->token($this->login($this->enroll(AdminRole::Owner)));
+        $other = $this->token($this->login($this->enroll(AdminRole::Operations, true)));
+        $this->enroll(AdminRole::Owner);
+        $endpoint = 'operations/branches';
+        self::assertSame(401, $this->request('GET', $endpoint)->getStatusCode());
+        self::assertSame(403, $this->request('GET', $endpoint, token: $other)->getStatusCode());
+        self::assertSame(400, $this->request('GET', $endpoint, token: $owner, query: ['company' => '1'])
+            ->getStatusCode());
+        $read = fn (): array => $this->payload($this->request('GET', $endpoint, token: $owner))['branches'];
+        self::assertCount(1, $read());
+        $home = $this->tenants[0]['id'];
+        $this->db->prepare(<<<'SQL'
+            INSERT INTO branch_report_grants (organization_id, account_id, branch_id)
+            SELECT organization_id, id, :branch FROM admin_accounts WHERE organization_id = :home
+            SQL)->execute(['home' => $home, 'branch' => $this->tenants[1]['id']]);
+        $rows = $read();
+        self::assertSame([0, 1], array_column($rows, 'vans'));
+        self::assertArrayNotHasKey('customer_id', $rows[1]);
+        $this->db->prepare('DELETE FROM branch_report_grants WHERE organization_id = ?')->execute([$home]);
+        self::assertCount(1, $read());
+    }
+
     public function testAppearanceAndLogoutEnforceOriginCsrfAndVersion(): void
     {
         $enrollment = $this->enroll(AdminRole::Owner);
@@ -279,6 +303,9 @@ final class AdminApiTest extends TestCase
         ], $token, $csrf)->getStatusCode());
         $report = $this->payload($this->request('GET', 'operations/reports', token: $token, query: $range));
         self::assertSame(2, $report['total']);
+        self::assertSame($report['booked_ore'], $report['daily_value_ore'][$fixture['day']]);
+        self::assertSame(2500, $report['daily_paid_ore'][$fixture['day']]);
+        self::assertSame(2500, $report['daily_refunded_ore'][$fixture['day']]);
         self::assertSame(2500, $report['mock_paid_ore']);
         self::assertSame(2500, $report['mock_refunded_ore']);
         $csv = $this->request('GET', 'operations/reports.csv', token: $token, query: $range);

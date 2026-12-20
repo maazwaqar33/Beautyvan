@@ -20,6 +20,9 @@ final readonly class Reports
         $rows = $this->records($range, $van, $practitioner);
         $statuses = array_fill_keys(self::STATUSES, 0);
         $daily = [];
+        $dailyValues = [];
+        $dailyPaid = [];
+        $dailyRefunded = [];
         $services = [];
         $vans = [];
         $staff = [];
@@ -34,7 +37,10 @@ final readonly class Reports
             $daily[$date] = $day;
             if ($status !== 'cancelled') {
                 $booked += (int) $row['booked_ore'];
+                $dailyValues[$date] = ($dailyValues[$date] ?? 0) + (int) $row['booked_ore'];
             }
+            $dailyPaid[$date] = ($dailyPaid[$date] ?? 0) + (int) $row['mock_paid_ore'];
+            $dailyRefunded[$date] = ($dailyRefunded[$date] ?? 0) + (int) $row['mock_refunded_ore'];
             $paid += (int) $row['mock_paid_ore'];
             $refunded += (int) $row['mock_refunded_ore'];
             $this->group($services, (string) $row['service_name'], $row);
@@ -42,6 +48,8 @@ final readonly class Reports
             $this->group($staff, (string) $row['practitioner_name'], $row);
         }
         return [
+            'daily_value_ore' => $dailyValues,
+            'daily_paid_ore' => $dailyPaid, 'daily_refunded_ore' => $dailyRefunded,
             'total' => count($rows), 'statuses' => $statuses, 'daily' => $daily, 'services' => $services,
             'vans' => $vans, 'practitioners' => $staff, 'booked_ore' => $booked,
             'mock_paid_ore' => $paid, 'mock_refunded_ore' => $refunded,
@@ -52,6 +60,33 @@ final readonly class Reports
                     AND available_at >= :first AND available_at < :last GROUP BY state
                 SQL, $range->bindings()),
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function branches(AppointmentRange $range): array
+    {
+        return $this->store->rows(<<<'SQL'
+            WITH permitted AS (
+                SELECT :tenant AS id, 1 AS local_branch
+                UNION ALL
+                SELECT branch_id, 0 FROM branch_report_grants
+                WHERE organization_id = :home AND account_id = :account
+            )
+            SELECT o.name, p.local_branch, COUNT(b.id) AS bookings,
+                COUNT(CASE WHEN b.status = 'completed' THEN 1 END) AS completed,
+                COUNT(CASE WHEN b.status = 'cancelled' THEN 1 END) AS cancelled,
+                COUNT(CASE WHEN b.status = 'no_show' THEN 1 END) AS no_show,
+                CAST(COALESCE(SUM(CASE WHEN b.status <> 'cancelled' THEN b.booked_ore END),0) AS UNSIGNED)
+                    AS booked_ore,
+                (SELECT COUNT(*) FROM vans v WHERE v.organization_id = o.id AND v.active = TRUE) AS vans,
+                (SELECT COUNT(*) FROM staff s WHERE s.organization_id = o.id AND s.active = TRUE) AS staff
+            FROM permitted p JOIN organizations o ON o.id = p.id
+            LEFT JOIN appointments b ON b.organization_id = o.id AND b.starts_at >= :first AND b.starts_at < :last
+            GROUP BY o.id, o.name, p.local_branch
+            ORDER BY p.local_branch DESC, o.name
+            SQL, $range->bindings() + [
+                'home' => $this->store->actor->organizationId, 'account' => $this->store->actor->accountId,
+            ]);
     }
 
     public function csv(AppointmentRange $range, ?int $van, ?int $practitioner): string

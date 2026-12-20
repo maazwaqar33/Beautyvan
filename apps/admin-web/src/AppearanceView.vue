@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { onMounted, ref } from 'vue'
 import { ApiError, getAppearance, publishAppearance, type Appearance, type Palette } from './api'
 
@@ -62,13 +63,13 @@ onMounted(load)
 <template>
   <section aria-labelledby="appearance-title">
     <h1 id="appearance-title">
-      Utseende
+      {{ t('Utseende') }}
     </h1>
     <p
       v-if="!current && busy"
       role="status"
     >
-      Hämtar utseendet…
+      {{ t('Hämtar utseendet…') }}
     </p>
     <form
       v-if="current"
@@ -76,7 +77,7 @@ onMounted(load)
       @submit.prevent="save"
     >
       <fieldset :disabled="busy">
-        <legend>Färgpalett</legend>
+        <legend>{{ t('Färgpalett') }}</legend>
         <label
           v-for="palette in palettes"
           :key="palette.value"
@@ -93,7 +94,7 @@ onMounted(load)
             :data-palette="palette.value"
             aria-hidden="true"
           />
-          {{ palette.label }}
+          {{ t(palette.label) }}
         </label>
       </fieldset>
       <button
@@ -101,14 +102,14 @@ onMounted(load)
         type="submit"
         :disabled="busy || selected === current.palette"
       >
-        Spara färgpalett
+        {{ t('Spara färgpalett') }}
       </button>
     </form>
     <p
       v-if="message"
       :role="failed ? 'alert' : 'status'"
     >
-      {{ message }}
+      {{ t(message) }}
     </p>
     <button
       v-if="failed"
@@ -116,7 +117,7 @@ onMounted(load)
       type="button"
       @click="load"
     >
-      Läs in igen
+      {{ t('Läs in igen') }}
     </button>
   </section>
 </template>

@@ -29,7 +29,7 @@ The admin application sends requests through its own origin. An authenticated wr
 
 ## Phase 1 operations
 
-Paths in this table are relative to `/api/v1/admin/operations`. The session determines company scope. Owners and operations can use every operation, reception can manage customers and bookings and view messages, and accountants can read and export reports.
+Paths in this table are relative to `/api/v1/admin/operations`. The session determines company scope. Owners and operations can manage company operations. Branch comparison is owner-only. Reception can manage customers and bookings and view messages. Accountants can read and export local reports.
 
 | Method and path | Behavior |
 |---|---|
@@ -44,6 +44,7 @@ Paths in this table are relative to `/api/v1/admin/operations`. The session dete
 | GET `/fleet` and POST `/fleet/{id}/advance` | List unexpired simulated routes and advance a route by appointment ID. |
 | GET `/notifications` and POST `/notifications/{id}/retry` | Inspect booking notification jobs and retry a failed job as owner or operations. |
 | GET `/reports` and GET `/reports.csv` | View and export company bookings by date, vehicle and practitioner. |
+| GET `/branches` | Owners can compare their own company and branches explicitly granted to their account. Accepts only `first` and `last`. Returns summary counts and booked value. Each read creates an audit entry. |
 | GET `/customers/{id}/export` | Export a synthetic customer's stored details, bookings and consent events. |
 | POST `/import-check` | Validate up to 20 synthetic customer rows and flag duplicates. This endpoint performs a dry run. |
 

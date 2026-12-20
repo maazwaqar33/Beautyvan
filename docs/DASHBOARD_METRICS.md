@@ -15,4 +15,6 @@ Apply tenant and role scope before aggregating. Date filters use Stockholm calen
 
 Validate aggregate values against deterministic fixtures, check authorized drill-down reconciliation and include a table alternative with each interactive chart.
 
+The overview compares the selected Stockholm dates with the immediately preceding interval of equal length. Each percentage is the change divided by the earlier count or amount. When the earlier value is zero the card shows that value instead of a percentage. Upcoming visits are the first five scheduled visits from now through the sixth following calendar day. Branch completion rate divides completed visits by all bookings in the interval. Staff and vehicle counts on the comparison page count active records at query time.
+
 The current admin report filters by appointment start date. It excludes cancelled bookings from booked value and shows simulated deposits and refunds linked to the selected appointments. It displays external revenue as unavailable. The notification table groups scheduled appointment jobs by their scheduled delivery date and current state. Net utilization, customer cohort counts and dedicated payment event-date reporting remain pending.

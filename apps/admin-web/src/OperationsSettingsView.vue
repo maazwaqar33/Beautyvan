@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ops, problem, type Policy } from './operations'
@@ -71,41 +72,41 @@ onMounted(load)
 
 <template>
   <section>
-    <h1>Inställningar</h1>
+    <h1>{{ t('Inställningar') }}</h1>
     <nav
       class="ops-inline-nav"
-      aria-label="Inställningar"
+      :aria-label="t('Inställningar')"
     >
-      <RouterLink :to="{ name: 'areas' }">Serviceområden</RouterLink>
+      <RouterLink :to="{ name: 'areas' }">{{ t('Serviceområden') }}</RouterLink>
       <RouterLink
         v-if="role === 'owner'"
         :to="{ name: 'appearance' }"
-      >Utseende</RouterLink>
+      >{{ t('Utseende') }}</RouterLink>
     </nav>
     <p
       v-if="error"
       role="alert"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <p
       v-if="status"
       role="status"
     >
-      {{ status }}
+      {{ t(status) }}
     </p>
     <form
       v-if="policy"
       class="panel ops-editor"
       @submit.prevent="save"
     >
-      <h2>Bokningsregler</h2>
+      <h2>{{ t('Bokningsregler') }}</h2>
       <div class="ops-form-grid">
         <label
           v-for="field in fields"
           :key="field.key"
         >
-          {{ field.label }}
+          {{ t(field.label) }}
           <input
             v-model.number="policy[field.key]"
             type="number"
@@ -115,71 +116,71 @@ onMounted(load)
           >
         </label>
       </div>
-      <p>Avboknings- och ombokningsfrister är kundregler. Personalen kan ändra bokningar i administrationen.</p>
-      <h2>Testbetalningar och meddelanden</h2>
+      <p>{{ t('Avboknings- och ombokningsfrister är kundregler. Personalen kan ändra bokningar i administrationen.') }}</p>
+      <h2>{{ t('Testbetalningar och meddelanden') }}</h2>
       <div class="ops-form-grid">
-        <label>Testdeposition i kr<input
+        <label>{{ t('Testdeposition i kr') }}<input
           :value="policy.deposit_ore / 100"
           type="number"
           min="0"
           step="0.01"
           @input="policy.deposit_ore = Math.round(Number(($event.target as HTMLInputElement).value) * 100)"
         ></label>
-        <label>Uteblivandebelopp i kr (simulerad policy)<input
+        <label>{{ t('Uteblivandebelopp i kr (simulerad policy)') }}<input
           :value="policy.no_show_fee_ore / 100"
           type="number"
           min="0"
           step="0.01"
           @input="policy.no_show_fee_ore = Math.round(Number(($event.target as HTMLInputElement).value) * 100)"
         ></label>
-        <label>Påminnelser i timmar före besök<input
+        <label>{{ t('Påminnelser i timmar före besök') }}<input
           v-model="reminders"
           placeholder="24, 2"
         ></label>
-        <label>Testkanal<select v-model="policy.notification_channel">
-          <option value="email">Mejl</option>
+        <label>{{ t('Testkanal') }}<select v-model="policy.notification_channel">
+          <option value="email">{{ t('Mejl') }}</option>
           <option value="sms">SMS</option>
         </select></label>
         <label class="ops-check"><input
           v-model="policy.send_review"
           type="checkbox"
-        >Köa testförfrågan om omdöme</label>
+        >{{ t('Köa testförfrågan om omdöme') }}</label>
       </div>
       <button
         class="primary"
         :disabled="saving"
       >
-        Spara regler
+        {{ t('Spara regler') }}
       </button>
     </form>
     <section class="panel ops-editor">
-      <h2>Testintegrationer</h2>
-      <p>Testmiljön simulerar utskick, depositioner och rutter.</p>
-      <RouterLink :to="{ name: 'messages' }">Visa meddelandekön</RouterLink>
+      <h2>{{ t('Testintegrationer') }}</h2>
+      <p>{{ t('Testmiljön simulerar utskick, depositioner och rutter.') }}</p>
+      <RouterLink :to="{ name: 'messages' }">{{ t('Visa meddelandekön') }}</RouterLink>
     </section>
     <form
       class="panel ops-editor"
       @submit.prevent="checkImport"
     >
-      <h2>Kontrollera kundimport</h2>
-      <label>Testposter, en rad per kund i formatet namn;mejl<textarea
+      <h2>{{ t('Kontrollera kundimport') }}</h2>
+      <label>{{ t('Testposter, en rad per kund i formatet namn;mejl') }}<textarea
         v-model="importing"
         rows="4"
-        placeholder="Testkund;test@example.test"
+        :placeholder="t('Testkund;test@example.test')"
         required
       /></label>
       <button
         class="secondary"
         :disabled="saving"
       >
-        Kontrollera dubbletter
+        {{ t('Kontrollera dubbletter') }}
       </button>
       <ul v-if="result">
         <li
           v-for="row in result"
           :key="row.row"
         >
-          Rad {{ row.row }} · {{ { valid: 'Giltig', invalid: 'Ogiltig', duplicate: 'Dubblett' }[row.status] }}
+          {{ t('Rad') }} {{ row.row }} · {{ { valid: t('Giltig'), invalid: t('Ogiltig'), duplicate: t('Dubblett') }[row.status] }}
         </li>
       </ul>
     </form>

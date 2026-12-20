@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { canConfigure, daysAfter, money, ops, paymentNames, problem, recordName, statusNames,
@@ -13,7 +14,9 @@ const filters = reactive({
   van: typeof route.query.van === 'string' ? route.query.van : '',
   practitioner: typeof route.query.practitioner === 'string' ? route.query.practitioner : '',
 })
-const status = ref<State | ''>('')
+const initialStatus = route.query.status
+const status = ref<State | ''>(typeof initialStatus === 'string' && Object.hasOwn(statusNames, initialStatus)
+  ? initialStatus as State : '')
 const data = ref<MasterData | null>(null)
 const rows = ref<Appointment[]>([])
 const editing = ref<Appointment | null>(null)
@@ -158,7 +161,7 @@ async function save() {
 }
 
 function changeStatus(row: Appointment, target: State) {
-  if (target === 'cancelled' && !window.confirm('Vill du avboka besöket?')) return
+  if (target === 'cancelled' && !window.confirm(t('Vill du avboka besöket?'))) return
   void run(() => ops.write(`appointments/${row.id}/status`, props.csrfToken,
     { status: target, version: row.version }), 'Bokningsstatusen har uppdaterats.')
 }
@@ -172,36 +175,39 @@ async function savePayment() {
 
 watch(() => route.query.customer, load)
 watch(() => JSON.stringify(bookingPayload()), () => { slots.value = null })
-onMounted(load)
+onMounted(async () => {
+  await load()
+  if (route.query.action === 'new' && data.value) open()
+})
 </script>
 
 <template>
   <section>
     <div class="ops-heading">
-      <h1>{{ heading }}</h1>
+      <h1>{{ t(heading) }}</h1>
       <button
         class="primary"
         type="button"
         :disabled="!data || busy"
         @click="open()"
       >
-        Ny bokning
+        {{ t('Ny bokning') }}
       </button>
     </div>
     <p v-if="customer">
-      {{ customer.display_name }} · <RouterLink :to="{ name: 'bookings' }">Visa alla kunder</RouterLink>
+      {{ customer.display_name }} · <RouterLink :to="{ name: 'bookings' }">{{ t('Visa alla kunder') }}</RouterLink>
     </p>
     <p
       v-if="error"
       role="alert"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <p
       v-if="notice"
       role="status"
     >
-      {{ notice }}
+      {{ t(notice) }}
     </p>
     <form
       v-if="showForm"
@@ -209,83 +215,83 @@ onMounted(load)
       class="panel ops-editor"
       @submit.prevent="save"
     >
-      <h2>{{ editing ? 'Ändra bokning' : 'Boka ett besök' }}</h2>
+      <h2>{{ editing ? t('Ändra bokning') : t('Boka ett besök') }}</h2>
       <div class="ops-form-grid">
-        <label>Kund<select
+        <label>{{ t('Kund') }}<select
           v-model="form.customer_id"
           required
         >
-          <option :value="null">Välj kund</option>
+          <option :value="null">{{ t('Välj kund') }}</option>
           <option
             v-for="person in data?.customers.filter(item => item.active)"
             :key="person.id"
             :value="person.id"
           >{{ recordName(person) }}</option>
         </select></label>
-        <label>Tjänst<select
+        <label>{{ t('Tjänst') }}<select
           v-model="form.service_id"
           required
           @change="form.addons = []; form.practitioner_id = null"
         >
-          <option :value="null">Välj tjänst</option>
+          <option :value="null">{{ t('Välj tjänst') }}</option>
           <option
             v-for="item in data?.services.filter(item => item.active)"
             :key="item.id"
             :value="item.id"
           >{{ recordName(item) }} · {{ item.duration_minutes }} min</option>
         </select></label>
-        <label>Behandlare<select
+        <label>{{ t('Behandlare') }}<select
           v-model="form.practitioner_id"
           required
         >
-          <option :value="null">Välj behandlare</option>
+          <option :value="null">{{ t('Välj behandlare') }}</option>
           <option
             v-for="item in practitioners"
             :key="item.id"
             :value="item.id"
           >{{ recordName(item) }}</option>
         </select></label>
-        <label>Starttid (Stockholm)<input
+        <label>{{ t('Starttid (Stockholm)') }}<input
           v-model="form.starts_at"
           type="datetime-local"
           required
         ></label>
         <template v-if="physical">
-          <label>Fordon<select
+          <label>{{ t('Fordon') }}<select
             v-model="form.van_id"
             required
           >
-            <option :value="null">Välj fordon</option>
+            <option :value="null">{{ t('Välj fordon') }}</option>
             <option
               v-for="van in data?.vans.filter(item => item.active)"
               :key="van.id"
               :value="van.id"
             >{{ recordName(van) }}</option>
           </select></label>
-          <label>Förare<select
+          <label>{{ t('Förare') }}<select
             v-model="form.driver_id"
             required
           >
-            <option :value="null">Välj förare</option>
+            <option :value="null">{{ t('Välj förare') }}</option>
             <option
               v-for="driver in activeDrivers"
               :key="driver.id"
               :value="driver.id"
             >{{ recordName(driver) }}</option>
           </select></label>
-          <label>Testadress<input
+          <label>{{ t('Testadress') }}<input
             v-model="form.address"
-            placeholder="Testhållplats 1"
+            :placeholder="t('Testhållplats 1')"
             maxlength="200"
             required
           ></label>
-          <label>Latitud<input
+          <label>{{ t('Latitud') }}<input
             v-model.number="form.latitude"
             type="number"
             step="0.000001"
             required
           ></label>
-          <label>Longitud<input
+          <label>{{ t('Longitud') }}<input
             v-model.number="form.longitude"
             type="number"
             step="0.000001"
@@ -297,7 +303,7 @@ onMounted(load)
         v-if="serviceAddons.length"
         class="ops-fieldset"
       >
-        <legend>Tillval</legend>
+        <legend>{{ t('Tillval') }}</legend>
         <label
           v-for="addon in serviceAddons"
           :key="addon.id"
@@ -316,10 +322,10 @@ onMounted(load)
         aria-live="polite"
       >
         <p v-if="slots.length === 0">
-          Inga lediga tider för valt datum och valda resurser.
+          {{ t('Inga lediga tider för valt datum och valda resurser.') }}
         </p>
         <template v-else>
-          <h3>Lediga tider {{ form.starts_at.slice(0, 10) }}</h3>
+          <h3>{{ t('Lediga tider') }} {{ form.starts_at.slice(0, 10) }}</h3>
           <div class="ops-actions">
             <button
               v-for="slot in slots"
@@ -339,7 +345,7 @@ onMounted(load)
           class="primary"
           :disabled="busy"
         >
-          Spara bokning
+          {{ t('Spara bokning') }}
         </button>
         <button
           type="button"
@@ -347,14 +353,14 @@ onMounted(load)
           :disabled="busy"
           @click="findTimes"
         >
-          Visa lediga tider
+          {{ t('Visa lediga tider') }}
         </button>
         <button
           type="button"
           class="secondary"
           @click="showForm = false"
         >
-          Stäng
+          {{ t('Stäng') }}
         </button>
       </div>
     </form>
@@ -363,13 +369,13 @@ onMounted(load)
       class="panel ops-editor"
       @submit.prevent="savePayment"
     >
-      <h2>Testdeposition {{ money(paymentTarget.deposit_ore) }}</h2>
+      <h2>{{ t('Testdeposition') }} {{ money(paymentTarget.deposit_ore) }}</h2>
       <div class="ops-form-grid">
-        <label>Resultat<select v-model="payment.operation">
-          <option value="paid">Godkänd</option><option value="declined">Nekad</option><option value="refunded">Återbetald</option>
+        <label>{{ t('Resultat') }}<select v-model="payment.operation">
+          <option value="paid">{{ t('Godkänd') }}</option><option value="declined">{{ t('Nekad') }}</option><option value="refunded">{{ t('Återbetald') }}</option>
         </select></label>
-        <label>Testmetod<select v-model="payment.channel">
-          <option value="card">Kort</option><option value="swish">Swish</option>
+        <label>{{ t('Testmetod') }}<select v-model="payment.channel">
+          <option value="card">{{ t('Kort') }}</option><option value="swish">{{ t('Swish') }}</option>
         </select></label>
       </div>
       <div class="ops-actions">
@@ -377,14 +383,14 @@ onMounted(load)
           class="primary"
           :disabled="busy"
         >
-          Registrera testbetalning
+          {{ t('Registrera testbetalning') }}
         </button>
         <button
           class="secondary"
           type="button"
           @click="paymentTarget = null"
         >
-          Stäng
+          {{ t('Stäng') }}
         </button>
       </div>
     </form>
@@ -392,49 +398,49 @@ onMounted(load)
       class="panel ops-filters"
       @submit.prevent="load"
     >
-      <label>Från<input
+      <label>{{ t('Från') }}<input
         v-model="filters.first"
         type="date"
         required
       ></label>
-      <label>Till<input
+      <label>{{ t('Till') }}<input
         v-model="filters.last"
         type="date"
         required
       ></label>
-      <label>Fordon<select v-model="filters.van">
-        <option value="">Alla</option>
+      <label>{{ t('Fordon') }}<select v-model="filters.van">
+        <option value="">{{ t('Alla') }}</option>
         <option
           v-for="item in data?.vans"
           :key="item.id"
           :value="String(item.id)"
         >{{ item.name }}</option>
       </select></label>
-      <label>Behandlare<select v-model="filters.practitioner">
-        <option value="">Alla</option>
+      <label>{{ t('Behandlare') }}<select v-model="filters.practitioner">
+        <option value="">{{ t('Alla') }}</option>
         <option
           v-for="item in data?.staff.filter(person => person.can_practice)"
           :key="item.id"
           :value="String(item.id)"
         >{{ item.display_name }}</option>
       </select></label>
-      <label>Status<select v-model="status">
-        <option value="">Alla</option>
+      <label>{{ t('Status') }}<select v-model="status">
+        <option value="">{{ t('Alla') }}</option>
         <option
           v-for="(label, value) in statusNames"
           :key="value"
           :value="value"
-        >{{ label }}</option>
+        >{{ t(label) }}</option>
       </select></label>
       <button
         class="secondary"
         :disabled="busy"
       >
-        Visa
+        {{ t('Visa') }}
       </button>
     </form>
     <p v-if="!busy && displayed.length === 0">
-      Inga bokningar i urvalet.
+      {{ t('Inga bokningar i urvalet.') }}
     </p>
     <section
       v-for="[day, appointments] in grouped"
@@ -453,15 +459,15 @@ onMounted(load)
         </div>
         <div class="visit-detail">
           <strong>{{ row.customer_name }} · {{ row.service_name }}</strong>
-          <span>{{ row.practitioner_name }} · {{ row.van_name ?? 'Digital konsultation' }}</span>
+          <span>{{ row.practitioner_name }} · {{ row.van_name ?? t('Digital konsultation') }}</span>
           <span v-if="row.address">{{ row.address }}</span>
-          <span v-if="row.payment_status">{{ paymentNames[row.payment_status] }}</span>
+          <span v-if="row.payment_status">{{ t(paymentNames[row.payment_status]) }}</span>
         </div>
         <div class="visit-actions">
           <span
             class="visit-status"
             :data-state="row.status"
-          >{{ statusNames[row.status] }}</span>
+          >{{ t(statusNames[row.status]) }}</span>
           <div class="ops-actions">
             <button
               v-if="row.status === 'scheduled'"
@@ -469,7 +475,7 @@ onMounted(load)
               type="button"
               @click="open(row)"
             >
-              Ändra
+              {{ t('Ändra') }}
             </button>
             <button
               v-for="target in actions(row)"
@@ -479,7 +485,7 @@ onMounted(load)
               :disabled="busy"
               @click="changeStatus(row, target)"
             >
-              {{ target === 'cancelled' ? 'Avboka' : statusNames[target] }}
+              {{ target === 'cancelled' ? t('Avboka') : t(statusNames[target]) }}
             </button>
             <button
               v-if="row.deposit_ore && canConfigure(role)"
@@ -487,7 +493,7 @@ onMounted(load)
               type="button"
               @click="paymentTarget = row; showForm = false"
             >
-              Deposition
+              {{ t('Deposition') }}
             </button>
           </div>
         </div>

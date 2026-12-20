@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import HoursEditor from './HoursEditor.vue'
@@ -133,9 +134,9 @@ function details(row: RecordRow): string {
   if (row.price_ore !== undefined && row.duration_minutes !== undefined) {
     return `${row.duration_minutes} min · ${money(row.price_ore)}`
   }
-  if (row.schedule) return `${row.schedule.open}–${row.schedule.close} · ${row.schedule.days.length} dagar/vecka`
+  if (row.schedule) return `${row.schedule.open}–${row.schedule.close} · ${row.schedule.days.length} ${t('dagar/vecka')}`
   if (entity.value === 'customers') return [row.email, row.phone].filter(Boolean).join(' · ')
-  if (entity.value === 'areas') return `${Number(row.south)}–${Number(row.north)}° N · ${Number(row.west)}–${Number(row.east)}° Ö`
+  if (entity.value === 'areas') return `${Number(row.south)}–${Number(row.north)}° N · ${Number(row.west)}–${Number(row.east)}° ${t('Ö')}`
   return ''
 }
 
@@ -167,20 +168,20 @@ onMounted(load)
 <template>
   <section>
     <div class="ops-heading">
-      <h1>{{ labels[entity] }}</h1>
+      <h1>{{ t(labels[entity]) }}</h1>
       <button
         v-if="canEdit && data && !showForm"
         class="primary"
         type="button"
         @click="open()"
       >
-        Ny post
+        {{ t('Ny post') }}
       </button>
     </div>
     <div
       v-if="serviceTabs.includes(props.entity as typeof serviceTabs[number])"
       class="ops-tabs"
-      aria-label="Tjänsteregister"
+      :aria-label="t('Tjänsteregister')"
     >
       <button
         v-for="tab in serviceTabs"
@@ -189,20 +190,20 @@ onMounted(load)
         type="button"
         @click="changeEntity(tab)"
       >
-        {{ labels[tab] }}
+        {{ t(labels[tab]) }}
       </button>
     </div>
     <p
       v-if="error"
       role="alert"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <p
       v-if="saved"
       role="status"
     >
-      {{ saved }}
+      {{ t(saved) }}
     </p>
     <button
       v-if="!data && error"
@@ -210,21 +211,21 @@ onMounted(load)
       type="button"
       @click="load"
     >
-      Försök igen
+      {{ t('Försök igen') }}
     </button>
     <form
       v-if="showForm"
       class="panel ops-editor"
       @submit.prevent="save"
     >
-      <h2>{{ editing ? 'Redigera post' : 'Ny post' }}</h2>
+      <h2>{{ editing ? t('Redigera post') : t('Ny post') }}</h2>
       <div class="ops-form-grid">
         <label
           v-for="field in fields"
           :key="field.key"
           :class="{ 'ops-check': field.type === 'checkbox' }"
         >
-          <span>{{ field.label }}</span>
+          <span>{{ t(field.label) }}</span>
           <select
             v-if="field.lookup || field.type === 'kind'"
             :value="valueFor(field)"
@@ -234,15 +235,15 @@ onMounted(load)
             <option
               v-if="field.lookup"
               value=""
-            >Välj eller lämna tomt</option>
+            >{{ t('Välj eller lämna tomt') }}</option>
             <option
               v-if="field.type === 'kind'"
               value="treatment"
-            >Fysiskt besök</option>
+            >{{ t('Fysiskt besök') }}</option>
             <option
               v-if="field.type === 'kind'"
               value="consultation"
-            >Digital konsultation</option>
+            >{{ t('Digital konsultation') }}</option>
             <option
               v-for="item in field.lookup ? data?.[field.lookup] : []"
               :key="item.id"
@@ -271,8 +272,8 @@ onMounted(load)
         v-if="entity === 'services'"
         class="ops-fieldset"
       >
-        <legend>Behöriga behandlare</legend>
-        <p>Utan val kan alla aktiva behandlare bokas.</p>
+        <legend>{{ t('Behöriga behandlare') }}</legend>
+        <p>{{ t('Utan val kan alla aktiva behandlare bokas.') }}</p>
         <label
           v-for="staff in data?.staff.filter(person => person.can_practice)"
           :key="staff.id"
@@ -296,14 +297,14 @@ onMounted(load)
           type="submit"
           :disabled="busy"
         >
-          Spara
+          {{ t('Spara') }}
         </button>
         <button
           class="secondary"
           type="button"
           @click="showForm = false"
         >
-          Stäng
+          {{ t('Stäng') }}
         </button>
       </div>
     </form>
@@ -312,20 +313,20 @@ onMounted(load)
       class="panel ops-table-panel"
     >
       <div class="ops-filters">
-        <label>Sök på namn<input v-model="filter"></label>
+        <label>{{ t('Sök på namn') }}<input v-model="filter"></label>
         <label class="ops-check"><input
           v-model="includeArchived"
           type="checkbox"
-        >Visa inaktiva</label>
+        >{{ t('Visa inaktiva') }}</label>
       </div>
       <p v-if="!rows.length">
-        Inga poster matchar urvalet.
+        {{ t('Inga poster matchar urvalet.') }}
       </p>
       <table
         v-else
         class="ops-table"
       >
-        <thead><tr><th>Namn</th><th>Information</th><th>Status</th><th>Åtgärder</th></tr></thead>
+        <thead><tr><th>{{ t('Namn') }}</th><th>{{ t('Information') }}</th><th>{{ t('Status') }}</th><th>{{ t('Åtgärder') }}</th></tr></thead>
         <tbody>
           <tr
             v-for="row in rows"
@@ -335,7 +336,7 @@ onMounted(load)
               {{ recordName(row) }}
             </th>
             <td>{{ details(row) }}</td>
-            <td>{{ row.active ? 'Aktiv' : 'Inaktiv' }}</td>
+            <td>{{ row.active ? t('Aktiv') : t('Inaktiv') }}</td>
             <td class="ops-actions">
               <button
                 v-if="canEdit"
@@ -343,16 +344,16 @@ onMounted(load)
                 type="button"
                 @click="open(row)"
               >
-                Redigera
+                {{ t('Redigera') }}
               </button>
               <RouterLink
                 v-if="entity === 'customers'"
                 :to="{ name: 'bookings', query: { customer: row.id } }"
-              >Besök</RouterLink>
+              >{{ t('Besök') }}</RouterLink>
               <a
                 v-if="entity === 'customers' && canConfigure(role)"
                 :href="`/api/v1/admin/operations/customers/${row.id}/export`"
-              >Kundexport</a>
+              >{{ t('Kundexport') }}</a>
             </td>
           </tr>
         </tbody>

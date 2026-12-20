@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { reactive, ref } from 'vue'
 import { completeRecovery, requestRecovery } from './api'
 
@@ -31,15 +32,15 @@ async function submit() {
 
 <template>
   <section class="login-card">
-    <h1>Återställ lösenord</h1>
+    <h1>{{ t('Återställ lösenord') }}</h1>
     <form
       class="login-form"
       @submit.prevent="submit"
     >
       <template v-if="requested">
-        <p>Om kontot finns kommer återställningskoden till testmiljöns e-postinkorg.</p>
+        <p>{{ t('Om kontot finns kommer återställningskoden till testmiljöns e-postinkorg.') }}</p>
         <label>
-          Återställningskod
+          {{ t('Återställningskod') }}
           <input
             v-model="details.token"
             maxlength="64"
@@ -48,7 +49,7 @@ async function submit() {
           >
         </label>
         <label>
-          Nytt lösenord
+          {{ t('Nytt lösenord') }}
           <input
             v-model="details.password"
             type="password"
@@ -59,7 +60,7 @@ async function submit() {
           >
         </label>
         <label>
-          Kod från autentiseringsapp
+          {{ t('Kod från autentiseringsapp') }}
           <input
             v-model="details.code"
             inputmode="numeric"
@@ -72,7 +73,7 @@ async function submit() {
       </template>
       <template v-else>
         <label>
-          Företagskod
+          {{ t('Företagskod') }}
           <input
             v-model="details.organization"
             maxlength="80"
@@ -80,7 +81,7 @@ async function submit() {
           >
         </label>
         <label>
-          E-postadress
+          {{ t('E-postadress') }}
           <input
             v-model="details.email"
             type="email"
@@ -94,14 +95,14 @@ async function submit() {
         v-if="error"
         role="alert"
       >
-        {{ error }}
+        {{ t(error) }}
       </p>
       <button
         class="primary"
         type="submit"
         :disabled="pending"
       >
-        {{ requested ? 'Spara lösenord' : 'Begär återställningskod' }}
+        {{ requested ? t('Spara lösenord') : t('Begär återställningskod') }}
       </button>
     </form>
     <button
@@ -109,7 +110,7 @@ async function submit() {
       type="button"
       @click="emit('done', false)"
     >
-      Tillbaka till inloggning
+      {{ t('Tillbaka till inloggning') }}
     </button>
   </section>
 </template>

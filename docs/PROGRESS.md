@@ -39,3 +39,11 @@ Checks ran on 20 December 2026 using PHP 8.6.1, the pinned MySQL 8.4 LTS image a
 - Customer booking and appointment management on the two legacy website paths, staff device workflows, consultation links, live GPS and customer tracking, polygon coverage, and booking-history imports remain open. The client still needs to approve the production cutover and handling of existing bookings.
 
 See the [feature checklist](FEATURE_CHECKLIST.md) for pending gates.
+
+## Bilingual admin dashboard
+
+The admin now supports Swedish and English with a persistent language switch, role-filtered navigation, a mobile menu and light, dark or system appearance. The overview compares equivalent periods using stored synthetic visits. Cards, chart points, daily tables and status links open scoped booking records or reports. The report cards select the metric shown in the time breakdown.
+
+The owner comparison page shows the current company plus branches listed in the owner's reporting grants. A local grant links the North demo owner to the South demo summary. Fresh checkouts start with local-only reporting. Branch onboarding, licence billing and central policy management remain future work.
+
+Local checks passed with 15 PHP tests and 126 assertions, two admin unit tests and five Playwright scenarios. A separate Chrome walkthrough exercised the real local API, branch comparison, language persistence, period and status filters, narrow dark mode and the new booking action.

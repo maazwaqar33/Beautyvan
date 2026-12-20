@@ -52,6 +52,7 @@ final readonly class OperationsRoutes
             $group->post('/fleet/{id:[0-9]+}/advance', $this->advance(...));
             $group->get('/notifications', $this->notifications(...));
             $group->post('/notifications/{id:[0-9]+}/retry', $this->retry(...));
+            $group->get('/branches', $this->branches(...));
             $group->get('/reports', $this->report(...));
             $group->get('/reports.csv', $this->export(...));
             $group->get('/customers/{id:[0-9]+}/export', $this->exportCustomer(...));
@@ -201,6 +202,17 @@ final readonly class OperationsRoutes
             $store->audit('appointment_message_retried');
         });
         return $response->withStatus(204);
+    }
+
+    private function branches(Request $request, Response $response): Response
+    {
+        $store = $this->scope($request, [AdminRole::Owner]);
+        if (array_diff(array_keys($request->getQueryParams()), ['first', 'last']) !== []) {
+            throw new HttpProblem(400, 'invalid_query', 'Only date filters are accepted.');
+        }
+        $branches = (new Reports($store))->branches($this->range($request));
+        $store->audit('branch_summary_viewed');
+        return JsonResponse::write($response, ['branches' => $branches]);
     }
 
     private function report(Request $request, Response $response): Response

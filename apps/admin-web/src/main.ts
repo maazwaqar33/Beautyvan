@@ -17,6 +17,7 @@ const router = createRouter({
     { path: '/personal', name: 'staff', component: () => import('./RegisterView.vue'), props: { entity: 'staff' } },
     { path: '/flotta', name: 'fleet', component: () => import('./DispatchView.vue') },
     { path: '/meddelanden', name: 'messages', component: () => import('./MessagesView.vue') },
+    { path: '/franchiser', name: 'branches', component: () => import('./BranchesView.vue') },
     { path: '/rapporter', name: 'reports', component: () => import('./ReportsView.vue') },
     { path: '/installningar', name: 'settings', component: () => import('./OperationsSettingsView.vue') },
     { path: '/installningar/serviceomraden', name: 'areas', component: () => import('./RegisterView.vue'), props: { entity: 'areas' } },

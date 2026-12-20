@@ -6,6 +6,7 @@ Run controls verification against local or client-authorized isolated environmen
 |---|---|
 | SEC-HTTP-01 | Documented methods and routes operate as declared. Unregistered routes and unsupported methods return consistent safe errors. Private files stay outside the document root. |
 | SEC-ROLE-01 | Another tenant, unassigned staff or a role missing its permission is denied at write, read, report and export surfaces. |
+| SEC-BRANCH-01 | Branch summaries require an owner session and an explicit per-account reporting grant for each additional branch. Test revocation, forged scope parameters, unauthorized roles and withheld customer details. |
 | SEC-SESSION-01 | Admin and customer sessions stay isolated. Logout, expiry and revocation remove access. CSRF validation is enforced on state changes. |
 | SEC-MOBILE-01 | Scoped credentials are stored securely, expire and revoke, and do not cross audiences. |
 | SEC-BOOK-01 | Conflicting reservations are serialized and invalid transitions or stale quote confirmations are rejected. |

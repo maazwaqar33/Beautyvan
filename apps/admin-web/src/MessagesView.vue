@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from './i18n'
 import { onMounted, ref } from 'vue'
 import { canConfigure, deliveryNames, notificationNames, ops, problem, stockholmLabel, type Message } from './operations'
 
@@ -38,43 +39,43 @@ onMounted(load)
 <template>
   <section>
     <div class="ops-heading">
-      <h1>Meddelanden</h1>
+      <h1>{{ t('Meddelanden') }}</h1>
       <button
         type="button"
         class="secondary"
         :disabled="busy"
         @click="load"
       >
-        Uppdatera kön
+        {{ t('Uppdatera kön') }}
       </button>
     </div>
     <p
       v-if="error"
       role="alert"
     >
-      {{ error }}
+      {{ t(error) }}
     </p>
     <p v-if="messages?.length === 0">
-      Inga testutskick har köats.
+      {{ t('Inga testutskick har köats.') }}
     </p>
     <div
       v-else-if="messages"
       class="panel ops-table-panel"
     >
       <table class="ops-table">
-        <thead><tr><th>Meddelande</th><th>Bokning</th><th>Kanal</th><th>Tid</th><th>Status</th><th>Åtgärd</th></tr></thead>
+        <thead><tr><th>{{ t('Meddelande') }}</th><th>{{ t('Bokning') }}</th><th>{{ t('Kanal') }}</th><th>{{ t('Tid') }}</th><th>{{ t('Status') }}</th><th>{{ t('Åtgärd') }}</th></tr></thead>
         <tbody>
           <tr
             v-for="message in messages"
             :key="message.id"
           >
             <th scope="row">
-              {{ notificationNames[message.template] ?? message.template }}
+              {{ t(notificationNames[message.template] ?? message.template) }}
             </th>
             <td>{{ message.appointment_id }}</td>
-            <td>{{ message.channel === 'sms' ? 'SMS' : 'Mejl' }}</td>
+            <td>{{ message.channel === 'sms' ? 'SMS' : t('Mejl') }}</td>
             <td>{{ stockholmLabel(message.available_at) }}</td>
-            <td>{{ deliveryNames[message.state] }}</td>
+            <td>{{ t(deliveryNames[message.state]) }}</td>
             <td>
               <button
                 v-if="message.state === 'dead' && canConfigure(role)"
@@ -83,7 +84,7 @@ onMounted(load)
                 :disabled="busy"
                 @click="retry(message.id)"
               >
-                Försök igen
+                {{ t('Försök igen') }}
               </button>
             </td>
           </tr>
