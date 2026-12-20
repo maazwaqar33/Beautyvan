@@ -1,0 +1,58 @@
+name: beautyvan
+x-db-environment: &db-environment
+  APP_ENV: local
+  INTEGRATION_MODE: mock
+  DB_HOST: db
+  DB_PORT: '3306'
+  DB_NAME: beautyvan
+  DB_USER: beautyvan
+  DB_PASSWORD: ${DB_PASSWORD:?Run node scripts/init-local.mjs first}
+x-php: &php
+  image: beautyvan-php:local
+  build:
+    context: .
+    dockerfile: infra/docker/php.Dockerfile
+  environment: *db-environment
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: mysql:8.4.13.1@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    environment:
+      MYSQL_DATABASE: beautyvan
+      MYSQL_USER: beautyvan
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Run node scripts/init-local.mjs first}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Run node scripts/init-local.mjs first}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1"']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    <<: *php
+  web:
+    image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - ./infra/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/api/v1/health']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  worker:
+    <<: *php
+    profiles: [jobs]
+    command: ['php', 'bin/jobs.php', 'worker', '--watch']
+  scheduler:
+    <<: *php
+    profiles: [jobs]
+    command: ['php', 'bin/jobs.php', 'scheduler', '--watch']
+volumes:
+  mysql-data:

@@ -1,0 +1,31 @@
+# Beauty Van
+
+Beauty Van is building a booking and live van platform for its mobile aesthetic clinic in Stockholm. Phase 1 replaces the booking and driver workflows with a core PHP API, MySQL, an independent Vue admin app, an independent Vue customer booking app and a Flutter staff app. See the [roadmap](docs/PROJECT_ROADMAP.md) and [current progress](docs/PROGRESS.md).
+
+The customer entry points are documented in the [website booking audit](docs/WEBSITE_BOOKING_AUDIT.md). Development uses fictional records and local integration simulators.
+
+## Run locally
+
+Install Docker with Compose and Node.js 24 LTS or 26 LTS. In the repository root, initialize local MySQL credentials and start the API.
+
+```sh
+node scripts/init-local.mjs
+docker compose up --build --wait db api web
+docker compose exec -T api composer migrate
+docker compose exec -T api composer seed
+node scripts/smoke.mjs
+```
+
+Use `docker compose --profile jobs up -d worker scheduler` to run the queue and scheduler. Use `docker compose exec -T api php bin/jobs.php inbox` to inspect synthetic delivery records locally.
+
+In separate terminals, run `npm ci` and `npm run dev` in `apps/admin-web` and `apps/customer-web`. The admin app runs on [port 5173](http://127.0.0.1:5173/) and the customer app on [port 5174](http://127.0.0.1:5174/bokning/boka-tid). The P1.0 screens show service health. See [progress](docs/PROGRESS.md) for delivery status.
+
+## Documentation
+
+| Topic | Files |
+|---|---|
+| Build and delivery | [Testing](docs/TESTING.md), [deployment](docs/DEPLOYMENT.md), [changes](CHANGELOG.md) |
+| Project | [Agent instructions](AGENTS.md), [progress](docs/PROGRESS.md), [roadmap](docs/PROJECT_ROADMAP.md), [checklist](docs/FEATURE_CHECKLIST.md), [decisions](docs/DECISIONS.md) |
+| Engineering | [Architecture](docs/ARCHITECTURE.md), [database](docs/DATABASE.md), [API](docs/API.md), [OpenAPI](docs/openapi.yaml), [integrations](docs/INTEGRATIONS.md) |
+| UX | [Website audit](docs/WEBSITE_BOOKING_AUDIT.md), [customer journey](docs/CUSTOMER_JOURNEY.md), [design system](docs/DESIGN_SYSTEM.md), [dashboard metrics](docs/DASHBOARD_METRICS.md) |
+| Security | [Reporting](SECURITY.md), [engineering](docs/SECURITY.md), [test plan](docs/SECURITY_TEST_PLAN.md), [control matrix](docs/SECURITY_CONTROLS.md) |

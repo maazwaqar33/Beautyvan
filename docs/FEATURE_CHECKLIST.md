@@ -1,0 +1,20 @@
+# Feature checklist
+
+Allowed states are TODO, IN_PROGRESS, BLOCKED, MOCK_VERIFIED, VERIFIED and FUTURE. Check an item after its acceptance evidence passes. MOCK_VERIFIED indicates synthetic end-to-end evidence.
+
+| ID | Feature and acceptance gate | State and evidence |
+|---|---|---|
+| P1.0 | [ ] Verify repository and website, document the project, install the stack from a clean checkout, repeat migrations on MySQL and pass baseline CI | BLOCKED on hosted CI. [Progress](PROGRESS.md) |
+| P1.0-LOCAL | [x] Run the locked local API, MySQL migrations, mock notifications and both independent Vue builds | MOCK_VERIFIED. [Local results](PROGRESS.md#local-verification) |
+| P1.1 | [ ] Admin shell, seeded dashboard, appearance, login/logout, MFA, scoped sessions and roles, audit, cross-company denial and both responsive themes | TODO |
+| P1.2 | [ ] Authorized master data, staff schedules, vans, catalogue, service areas and policies with validation and audit | TODO |
+| P1.3 | [ ] Admin calendars, consultation without address, guarded status transitions, consent and concurrent booking protection with bidirectional travel checks | TODO |
+| P1.4 | [ ] Independent customer build, legacy website entry paths, eligible and ineligible addresses, private management and mobile booking | TODO. [Customer journey](CUSTOMER_JOURNEY.md) |
+| P1.5 | [ ] Reminder rescheduling and deduplication, simulated deposits and refunds, expiring consultations and review requests | TODO |
+| P1.6 | [ ] Independent Flutter staff app, assigned schedule, route/status and offline/revocation behavior on available devices | TODO |
+| P1.7 | [ ] GPS allowed only for assigned active journeys during configured hours, visibility expires on arrival and links cannot cross tenant boundaries | TODO |
+| P1.8 | [ ] Real fixture aggregates, authorized drill-down and CSV, and synthetic import dry-run with duplicate validation | TODO |
+| P1.9 | [ ] Full regression, security review, backup/restore, smoke test, release check and mock handover | TODO |
+| P2.0 | [ ] Swedish fiscal decision and verified checkout, export and receipts | FUTURE |
+| P3.0 | [ ] Independently reviewed journal, signed records, retention and authorized record access | FUTURE |
+| P4.0 | [ ] Franchise onboarding, licensing and tenant-scoped reporting | FUTURE |

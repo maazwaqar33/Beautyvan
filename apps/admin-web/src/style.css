@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  font-family: system-ui, sans-serif;
+  color: #202522;
+  background: #f8f5ef;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-width: 280px;
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem clamp(1rem, 5vw, 4rem);
+  border-bottom: 1px solid #d3cbbd;
+}
+
+.brand {
+  font-family: Georgia, serif;
+  font-size: 1.55rem;
+}
+
+.page {
+  max-width: 68rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 5vw, 4rem);
+}
+
+h1 {
+  margin: 1rem 0 2rem;
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.12;
+}
+
+h2 {
+  font-weight: 650;
+  margin-block-end: 0.5rem;
+}
+
+.panel {
+  width: 100%;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #d3cbbd;
+  border-radius: 0.75rem;
+  background: #fffdf8;
+}
+
+.panel p + p {
+  margin-top: 0.5rem;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  color: #2a4a3a;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

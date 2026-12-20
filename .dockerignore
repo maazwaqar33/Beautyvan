@@ -1,0 +1,9 @@
+**
+!backend/
+!backend/**
+backend/vendor/
+backend/.env*
+backend/.phpunit.cache
+!infra/
+!infra/docker/
+!infra/docker/php.Dockerfile
