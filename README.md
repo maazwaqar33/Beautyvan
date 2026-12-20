@@ -28,7 +28,7 @@ Run the migrations and seed first. Pipe a synthetic passphrase of 12 to 128 byte
 docker compose exec -T api php bin/create-admin.php demo-north staff-01 owner@example.test owner
 ```
 
-Sign in with company code `demo-north`, the email and passphrase you enrolled, and the current authenticator code. Each staff record can have one account per company. The development demo accepts addresses ending in `.test`.
+Enter company code `demo-north`, the email and passphrase you enrolled, then continue to the authenticator screen. Enter the current six-digit code to finish signing in. Each staff record can have one account per company. The development demo accepts addresses ending in `.test`.
 
 For a local password reset, request a code from the admin sign-in screen. Run the worker and read the active simulator message for that demo account.
 

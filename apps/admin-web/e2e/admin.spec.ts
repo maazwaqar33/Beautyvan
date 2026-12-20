@@ -43,11 +43,15 @@ async function useSyntheticAdminApi(page: Page) {
 
 async function signIn(page: Page) {
   await page.goto('/')
+  await expect(page.getByLabel('Kod från autentiseringsapp')).toHaveCount(0)
   await page.getByLabel('Företagskod').fill('demo-north')
   await page.getByLabel('E-postadress').fill('owner@example.test')
   await page.getByLabel('Lösenord').fill('synthetic test password')
+  await page.getByRole('button', { name: 'Fortsätt' }).click()
+  await expect(page.getByRole('heading', { name: 'Verifiera inloggningen' })).toBeVisible()
+  await expect(page.getByLabel('Lösenord', { exact: true })).toHaveCount(0)
   await page.getByLabel('Kod från autentiseringsapp').fill('123456')
-  await page.getByRole('button', { name: 'Logga in' }).click()
+  await page.getByRole('button', { name: 'Verifiera och logga in' }).click()
   await expect(page.getByRole('heading', { name: 'Översikt' })).toBeVisible()
 }
 
@@ -79,6 +83,26 @@ test('a narrow layout stays within the viewport in light and dark modes', async 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     expect(overflow).toBe(false)
   }
+})
+
+test('continuing to the second screen does not submit credentials', async ({ page }) => {
+  let posted = false
+  await page.route('**/api/v1/admin/session', (route) => {
+    if (route.request().method() === 'POST') posted = true
+    return route.fulfill({ status: 401, json: { code: 'sign_in_required' } })
+  })
+  await page.goto('/')
+  await page.getByLabel('Företagskod').fill('demo-north')
+  await page.getByLabel('E-postadress').fill('owner@example.test')
+  await page.getByLabel('Lösenord', { exact: true }).fill('synthetic test password')
+  await page.getByRole('button', { name: 'Fortsätt' }).click()
+  await expect(page.getByLabel('Kod från autentiseringsapp')).toBeFocused()
+  expect(posted).toBe(false)
+
+  await page.getByRole('button', { name: 'Tillbaka', exact: true }).click()
+  await expect(page.getByLabel('E-postadress')).toHaveValue('owner@example.test')
+  await expect(page.getByLabel('Lösenord', { exact: true })).toHaveValue('')
+  expect(posted).toBe(false)
 })
 
 test('password recovery requests a simulator message and returns to sign-in', async ({ page }) => {
