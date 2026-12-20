@@ -13,6 +13,9 @@ export interface Hours {
   closedDates: string[]
 }
 
+// Map inputs use GeoJSON longitude, latitude order.
+export type Point = [number, number]
+
 export interface RecordRow {
   id: number
   active: number
@@ -32,6 +35,8 @@ export interface RecordRow {
   email?: string | null
   phone?: string | null
   marketing?: number
+  boundary?: Point[] | null
+  service_ids?: number[]
   south?: number | string
   north?: number | string
   west?: number | string
@@ -83,6 +88,12 @@ export interface Appointment {
 }
 
 export interface Journey {
+  van_id: number
+  latitude: string | number
+  longitude: string | number
+  version: number
+  starts_at: string
+  valid_until: string
   appointment_id: number
   progress: number
   updated_at: string

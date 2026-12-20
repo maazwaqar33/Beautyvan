@@ -32,11 +32,11 @@ Checks ran on 20 December 2026 using PHP 8.6.1, the pinned MySQL 8.4 LTS image a
 
 ## Phase 1 admin operations
 
-- Manage services, categories, add-ons, eligible practitioners, customer contacts and marketing consent, vehicles, weekly shifts, breaks, closures, rectangular service areas and booking policies.
+- Manage services, categories, add-ons, eligible practitioners, customer contacts and marketing consent, vehicles, weekly shifts, breaks, closures, service zones and booking policies.
 - Create appointments for treatments and digital consultations, view the calendar, search valid start times, reschedule and track booking status. The API checks service area, shifts, preparation, parking, cleanup and travel time before saving.
 - Record simulated deposits and refunds, manage test dispatch with an arrival estimate, inspect scheduled messages, export filtered reports and run a synthetic customer CSV validation.
 - PHPUnit passed 14 tests and 114 assertions on MySQL. Admin lint, build, two unit tests and four Playwright regressions passed. A separate Chrome run signed in through the real API and verified ten operational screens, booking time suggestions, a CSV download and a 390 px viewport.
-- Customer booking and appointment management on the two legacy website paths, staff device workflows, consultation links, live GPS and customer tracking, polygon coverage, and booking-history imports remain open. The client still needs to approve the production cutover and handling of existing bookings.
+- Customer booking and appointment management on the two legacy website paths, staff device workflows, consultation links, live GPS and customer tracking, and booking-history imports remain open. The client still needs to approve the production cutover and handling of existing bookings.
 
 See the [feature checklist](FEATURE_CHECKLIST.md) for pending gates.
 
@@ -47,3 +47,9 @@ The admin now supports Swedish and English with a persistent language switch, ro
 The owner comparison page shows the current company plus branches listed in the owner's reporting grants. A local grant links the North demo owner to the South demo summary. Fresh checkouts start with local-only reporting. Branch onboarding, licence billing and central policy management remain future work.
 
 Local checks passed with 15 PHP tests and 126 assertions, two admin unit tests and five Playwright scenarios. A separate Chrome walkthrough exercised the real local API, branch comparison, language persistence, period and status filters, narrow dark mode and the new booking action.
+
+## Fleet and service zone demo
+
+- Live fleet at `/flotta` shows three simulated vans. Select a route, pause, step, simulate arrival or replay. Booking routes use scoped, unexpired journeys and simulated paths. The offline Stockholm illustration uses fictional roads. GPS and routing providers remain pending.
+- In Zones at `/zoner`, name a new area, place at least three points, drag corners and select treatments before saving. Use Check coverage at latitude 59.311, longitude 18.065. With the supplied fixtures, Södermalm accepts Glow facial (Demo) and excludes Demo Treatment. Bookings can pin a visit on the same map. The API enforces geographic coverage during availability searches and saves.
+- PHP lint, static analysis, 16 MySQL-backed tests with 153 assertions, admin lint, build, two unit tests and six Playwright scenarios passed. A separate Chrome walkthrough exercised the running API, map controls, drawing, treatment-specific coverage and 390-pixel layouts.

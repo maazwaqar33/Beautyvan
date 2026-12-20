@@ -20,7 +20,7 @@ const router = createRouter({
     { path: '/franchiser', name: 'branches', component: () => import('./BranchesView.vue') },
     { path: '/rapporter', name: 'reports', component: () => import('./ReportsView.vue') },
     { path: '/installningar', name: 'settings', component: () => import('./OperationsSettingsView.vue') },
-    { path: '/installningar/serviceomraden', name: 'areas', component: () => import('./RegisterView.vue'), props: { entity: 'areas' } },
+    { path: '/zoner', alias: '/installningar/serviceomraden', name: 'areas', component: () => import('./ZonesView.vue') },
     { path: '/installningar/utseende', name: 'appearance', component: AppearanceView },
     { path: '/:pathMatch(.*)*', redirect: { name: 'overview' } },
   ],

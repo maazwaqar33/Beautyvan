@@ -230,10 +230,11 @@ final readonly class Appointments
             if (!$driver['can_drive'] || $requested['address'] === null) {
                 throw new OperationalError('invalid_input', 'Välj en behörig förare och ange en testadress.');
             }
-            $area = $this->store->row(<<<'SQL'
-                SELECT id FROM service_areas WHERE organization_id = :tenant AND active = TRUE
-                    AND :lat1 BETWEEN south AND north AND :lng1 BETWEEN west AND east ORDER BY id LIMIT 1
-                SQL, ['lat1' => $requested['latitude'], 'lng1' => $requested['longitude']]);
+            $area = (new ServiceZones($this->store))->covering(
+                $requested['latitude'],
+                $requested['longitude'],
+                $requested['service_id'],
+            )[0] ?? null;
             if ($area === null) {
                 throw new OperationalError('invalid_input', 'Adressen ligger utanför ett aktivt serviceområde.');
             }

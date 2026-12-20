@@ -15,6 +15,7 @@ use BeautyVan\Operations\MockPayments;
 use BeautyVan\Operations\OperationalError;
 use BeautyVan\Operations\Reports;
 use BeautyVan\Operations\Reservations;
+use BeautyVan\Operations\ServiceZones;
 use BeautyVan\Operations\StockholmTime;
 use BeautyVan\Operations\Store;
 use Closure;
@@ -48,6 +49,7 @@ final readonly class OperationsRoutes
             $group->put('/appointments/{id:[0-9]+}', $this->editAppointment(...));
             $group->post('/appointments/{id:[0-9]+}/status', $this->changeStatus(...));
             $group->post('/appointments/{id:[0-9]+}/payments', $this->payment(...));
+            $group->post('/coverage', $this->coverage(...));
             $group->get('/fleet', $this->fleet(...));
             $group->post('/fleet/{id:[0-9]+}/advance', $this->advance(...));
             $group->get('/notifications', $this->notifications(...));
@@ -158,6 +160,23 @@ final readonly class OperationsRoutes
             $input->choice('channel', ['card', 'swish']),
         );
         return $response->withStatus(204);
+    }
+
+    private function coverage(Request $request, Response $response): Response
+    {
+        $store = $this->scope($request, self::OPERATE, true);
+        $input = $this->body($request, ['latitude', 'longitude', 'service_id']);
+        $id = $input->integer('service_id', 1, 2147483647);
+        $service = (new Reservations($store))->resource('services', $id);
+        if ($service['kind'] !== 'treatment') {
+            throw new OperationalError('invalid_input', 'Välj en behandling för att testa täckning.');
+        }
+        $zones = (new ServiceZones($store))->covering(
+            $input->coordinate('latitude', 90),
+            $input->coordinate('longitude', 180),
+            $id,
+        );
+        return JsonResponse::write($response, ['areas' => $zones]);
     }
 
     private function fleet(Request $request, Response $response): Response

@@ -11,6 +11,11 @@ final readonly class Input
     {
     }
 
+    public function has(string $key): bool
+    {
+        return array_key_exists($key, $this->values);
+    }
+
     public function text(string $field, int $max, bool $optional = false): ?string
     {
         $raw = $this->values[$field] ?? null;

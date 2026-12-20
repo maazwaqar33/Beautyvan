@@ -25,7 +25,7 @@ final readonly class Catalogue
         'staff' => ['display_name', 'can_practice', 'can_drive', 'schedule'],
         'vans' => ['name', 'schedule'],
         'customers' => ['display_name', 'email', 'phone', 'marketing'],
-        'areas' => ['name', 'south', 'north', 'west', 'east'],
+        'areas' => ['name', 'south', 'north', 'west', 'east', 'boundary', 'service_ids'],
     ];
     private const POLICY = [
         'advance_days' => 90, 'travel_minutes' => 20, 'preparation_minutes' => 5,
@@ -49,6 +49,13 @@ final readonly class Catalogue
                 "SELECT $columns FROM $table WHERE organization_id = :tenant ORDER BY active DESC, id DESC LIMIT 500",
             );
             foreach ($rows as &$row) {
+                if ($resource === 'areas') {
+                    $row['service_ids'] = json_decode($row['service_ids'] ?? '[]', true, flags: JSON_THROW_ON_ERROR);
+                    if ($row['boundary'] !== null) {
+                        $shape = json_decode($row['boundary'], true, flags: JSON_THROW_ON_ERROR);
+                        $row['boundary'] = array_slice($shape['coordinates'][0], 0, -1);
+                    }
+                }
                 if (array_key_exists('schedule', $row)) {
                     $row['schedule'] = WeeklySchedule::parse($row['schedule']);
                 }
@@ -157,6 +164,14 @@ final readonly class Catalogue
                     if ((int) $old['version'] !== $input->integer('version', 1, 2147483647)) {
                         throw new OperationalError('conflict', 'Posten har ändrats. Läs in den igen.');
                     }
+                    if ($resource === 'areas') {
+                        if ($old['boundary'] !== null && !$input->has('boundary')) {
+                            throw new OperationalError('conflict', 'Använd zonkartan för att ändra gränsen.');
+                        }
+                        if (!$input->has('service_ids')) {
+                            unset($values['service_ids']);
+                        }
+                    }
                     $assignments = array_map(static fn (string $key): string => "$key = :$key", array_keys($values));
                     $updates = implode(', ', $assignments);
                     $this->store->query(
@@ -198,7 +213,7 @@ final readonly class Catalogue
                 'schedule' => json_encode(WeeklySchedule::fromInput($input), JSON_THROW_ON_ERROR),
             ],
             'vans' => ['schedule' => json_encode(WeeklySchedule::fromInput($input), JSON_THROW_ON_ERROR)],
-            'areas' => $this->area($input),
+            'areas' => (new ServiceZones($this->store))->values($input),
             default => [],
         };
         return $base + $specific;
@@ -240,19 +255,6 @@ final readonly class Catalogue
             'phone' => $phone,
             'marketing' => (int) $input->boolean('marketing'),
         ];
-    }
-
-    /** @return array<string, float> */
-    private function area(Input $input): array
-    {
-        $south = $input->coordinate('south', 90);
-        $north = $input->coordinate('north', 90);
-        $west = $input->coordinate('west', 180);
-        $east = $input->coordinate('east', 180);
-        if ($south >= $north || $west >= $east) {
-            throw new OperationalError('invalid_input', 'Områdets södra och västra gränser måste ligga först.');
-        }
-        return ['south' => $south, 'north' => $north, 'west' => $west, 'east' => $east];
     }
 
     private function reference(string $target, ?int $id): ?int

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function useSyntheticAdminApi(page: Page) {
+  const areas: Record<string, unknown>[] = []
   let signedIn = false
   let palette = 'sage'
   const profile = {
@@ -36,8 +37,19 @@ async function useSyntheticAdminApi(page: Page) {
       const statuses = { scheduled: 1, completed: 2, cancelled: 0, no_show: 0, on_the_way: 0, arrived: 0 }
       return route.fulfill({ json: { daily: { [last]: statuses }, daily_value_ore: { [last]: 150000 } } })
     }
+    if (endpoint.endsWith('/operations/fleet')) return route.fulfill({ json: { journeys: [] } })
+    if (endpoint.endsWith('/operations/records/areas') && method === 'POST') {
+      expect(request.headers()['x-csrf-token']).toBe(profile.csrfToken)
+      const zone = request.postDataJSON()
+      expect(zone.boundary).toHaveLength(3)
+      expect(zone.service_ids).toEqual([22])
+      areas.push({ ...zone, id: 1, version: 1 })
+      return route.fulfill({ status: 201, json: { id: 1 } })
+    }
     if (endpoint.endsWith('/operations/data')) {
-      return route.fulfill({ json: { vans: [], staff: [], customers: [], services: [], addons: [] } })
+      return route.fulfill({ json: { vans: [], staff: [], customers: [], services: [
+        { id: 22, active: 1, kind: 'treatment', name: 'Demo facial' },
+      ], addons: [], areas } })
     }
     if (endpoint.endsWith('/appearance') && method === 'PUT') {
       expect(request.headers()['x-csrf-token']).toBe(profile.csrfToken)
@@ -156,4 +168,36 @@ test('password recovery requests a simulator message and returns to sign-in', as
   await page.getByRole('button', { name: 'Spara lösenord' }).click()
   await expect(page.getByRole('heading', { name: 'Logga in' })).toBeVisible()
   await expect(page.getByRole('status')).toContainText('Ditt lösenord har ändrats')
+})
+
+test('simulate a fleet arrival and draw a treatment-specific zone', async ({ page }) => {
+  await useSyntheticAdminApi(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page)
+  await page.getByRole('button', { name: 'English' }).click()
+  await page.goto('/flotta')
+  await expect(page.locator('.vehicle-badge')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Next step' }).click()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value', '37')
+  await page.getByRole('button', { name: 'Simulate arrival' }).click()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value', '100')
+
+  await page.goto('/zoner')
+  await page.getByRole('button', { name: 'New zone' }).click()
+  await page.getByLabel('Zone name').fill('Test triangle')
+  const map = page.locator('.leaflet-container')
+  for (const [x, y] of [[90, 120], [230, 150], [100, 240]]) {
+    await map.click({ position: { x, y } })
+  }
+  await expect(page.locator('.zone-vertex')).toHaveCount(3)
+  await page.getByLabel('All treatments').uncheck()
+  const save = page.getByRole('button', { name: 'Save zone' })
+  await expect(save).toBeDisabled()
+  await page.getByLabel('Demo facial').check()
+  await save.click()
+  await expect(page.getByRole('button', { name: /Test triangle.*Demo facial/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit zone' }).click()
+  await expect(page.locator('.zone-vertex')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('button', { name: 'Save zone' })).toBeDisabled()
 })

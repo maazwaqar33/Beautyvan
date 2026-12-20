@@ -41,7 +41,7 @@ final class SyntheticTrends extends AbstractSeed
             JOIN staff p ON p.organization_id = o.id AND p.code = 'staff-01'
             JOIN staff d ON d.organization_id = o.id AND d.code = 'staff-02'
             JOIN vans v ON v.organization_id = o.id AND v.code = :van
-            JOIN service_areas a ON a.organization_id = o.id AND a.name = 'Stockholm testområde'
+            JOIN service_areas a ON a.organization_id = o.id AND a.fixture_key = 'centre'
             WHERE o.slug = :company AND NOT EXISTS (
                 SELECT 1 FROM appointments b WHERE b.organization_id = o.id
                 AND b.starts_at >= :first AND b.starts_at < :last AND b.idempotency_key NOT LIKE 'trend-%'

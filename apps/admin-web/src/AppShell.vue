@@ -9,7 +9,7 @@ import { canConfigure, canReport } from './operations'
 import { language, t } from './i18n'
 import {
   Building2, CalendarDays, CalendarCheck2, ChartNoAxesCombined, ChevronDown, ClipboardList, Flower2,
-  Globe2, LayoutDashboard, LogOut, Menu, Monitor, Moon, Network, Palette as PaletteIcon, Route, Search, Settings2,
+  Globe2, MapPinned, LayoutDashboard, LogOut, Menu, Monitor, Moon, Network, Palette as PaletteIcon, Route, Search, Settings2,
   Sparkles, Sun, Truck, UserRoundCog, UsersRound, X,
 } from '@lucide/vue'
 
@@ -29,6 +29,7 @@ const navigation = [
   { name: 'calendar', label: 'Kalender', icon: CalendarDays, group: 'Drift' },
   { name: 'bookings', label: 'Bokningar', icon: CalendarCheck2, group: 'Drift' },
   { name: 'fleet', label: 'Flotta', icon: Route, group: 'Drift' },
+  { name: 'areas', label: 'Zoner', icon: MapPinned, group: 'Drift' },
   { name: 'messages', label: 'Meddelanden', icon: ClipboardList, group: 'Drift' },
   { name: 'customers', label: 'Kunder', icon: UsersRound, group: 'Verksamhet' },
   { name: 'services', label: 'Tjänster', icon: Sparkles, group: 'Verksamhet' },

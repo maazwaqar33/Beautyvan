@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { t } from './i18n'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { defineAsyncComponent, computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { canConfigure, daysAfter, money, ops, paymentNames, problem, recordName, statusNames,
   stockholmInput, stockholmLabel, today, type Appointment, type MasterData, type State } from './operations'
 
+const ServiceMap = defineAsyncComponent(() => import('./ServiceMap.vue'))
+const showMap = ref(false)
 const props = defineProps<{ mode: 'calendar' | 'bookings'; csrfToken: string; role: string }>()
 const emit = defineEmits<{ sessionExpired: [] }>()
 const route = useRoute()
@@ -39,6 +41,8 @@ function defaults() {
 }
 const form = reactive(defaults())
 const service = computed(() => data.value?.services.find((item) => item.id === form.service_id))
+const eligibleZones = computed(() => data.value?.areas.filter(zone => zone.active
+  && (!zone.service_ids?.length || zone.service_ids.includes(form.service_id ?? 0))) ?? [])
 const physical = computed(() => service.value?.kind === 'treatment')
 const serviceAddons = computed(() => data.value?.addons.filter((item) =>
   item.service_id === form.service_id && (item.active || form.addons.includes(item.id))) ?? [])
@@ -79,6 +83,7 @@ async function load() {
 }
 
 function open(row: Appointment | null = null) {
+  showMap.value = false
   editing.value = row
   showForm.value = true
   paymentTarget.value = null
@@ -299,6 +304,25 @@ onMounted(async () => {
           ></label>
         </template>
       </div>
+      <template v-if="physical">
+        <button
+          type="button"
+          class="secondary"
+          :aria-expanded="showMap"
+          @click="showMap=!showMap"
+        >
+          {{ t('Välj besöksplats på kartan') }}
+        </button>
+        <template v-if="showMap">
+          <p>{{ t('Visar aktiva zoner för vald tjänst.') }}</p>
+          <ServiceMap
+            :zones="eligibleZones"
+            :picking="true"
+            :pin="Number.isFinite(form.longitude) && Number.isFinite(form.latitude) ? [form.longitude,form.latitude] : undefined"
+            @pick="point => { form.longitude = point[0]; form.latitude = point[1] }"
+          />
+        </template>
+      </template>
       <fieldset
         v-if="serviceAddons.length"
         class="ops-fieldset"

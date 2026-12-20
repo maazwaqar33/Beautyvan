@@ -37,16 +37,19 @@ Paths in this table are relative to `/api/v1/admin/operations`. The session dete
 | POST `/records/{resource}` and PUT `/records/{resource}/{id}` | Create or version-update categories, services, add-ons, staff, vans, customers and service areas. Set `active` to false to archive a record. |
 | PUT `/policy` | Update versioned booking buffers, lead time, customer policy, test deposit and simulated communication settings. |
 | GET `/appointments` | List bookings between inclusive Stockholm calendar dates `first` and `last`. Filter by `practitioner`, `van` or `customer` ID. |
+| POST `/coverage` | Send `service_id`, `latitude` and `longitude` with the admin session and CSRF header. Returns matching active zone IDs and names in `areas`. An empty list means no coverage. |
 | POST `/availability` | Return valid half-hour starts on the date in `starts_at` for the selected resources. Include `appointment_id` when rescheduling. Suggestions remain subject to validation at save time. |
 | POST `/appointments` and PUT `/appointments/{id}` | Create or reschedule a visit. Send a stable UUID as `request_key` for retries and send the current `version` when editing. |
 | POST `/appointments/{id}/status` | Change a booking's status with the current version. Starting a route and marking arrival require owner or operations access. |
 | POST `/appointments/{id}/payments` | Record a simulated approval, decline or refund as owner or operations. |
-| GET `/fleet` and POST `/fleet/{id}/advance` | List unexpired simulated routes and advance a route by appointment ID. |
+| GET `/fleet` and POST `/fleet/{id}/advance` | List unexpired simulated routes including van ID, destination coordinates, start, version and expiry. Advance a route by appointment ID. |
 | GET `/notifications` and POST `/notifications/{id}/retry` | Inspect booking notification jobs and retry a failed job as owner or operations. |
 | GET `/reports` and GET `/reports.csv` | View and export company bookings by date, vehicle and practitioner. |
 | GET `/branches` | Owners can compare their own company and branches explicitly granted to their account. Accepts only `first` and `last`. Returns summary counts and booked value. Each read creates an audit entry. |
 | GET `/customers/{id}/export` | Export a synthetic customer's stored details, bookings and consent events. |
 | POST `/import-check` | Validate up to 20 synthetic customer rows and flag duplicates. This endpoint performs a dry run. |
+
+For `records/areas`, send a name, active flag, and `boundary` with 3–64 distinct [longitude, latitude] pairs. Omit the repeated closing point. The API rejects self-intersections and zero-area shapes. Legacy rectangles use `south`, `north`, `west` and `east`. Set `service_ids` to up to 100 treatment IDs or an empty array for all treatments. Omitting the list on update preserves the existing selection. An active zone covers its edges. Where zones overlap, a single matching zone suffices for that treatment. Coverage checks location only. Availability and booking saves also check the schedule and required resources.
 
 Appointment request times use `YYYY-MM-DDTHH:mm` in Stockholm. Calendar records return UTC database timestamps. Digital consultations require a practitioner and omit vehicle, driver and address fields. Invalid input returns `422`, resource or version conflicts return `409`, and unsupported roles return `403`.
 

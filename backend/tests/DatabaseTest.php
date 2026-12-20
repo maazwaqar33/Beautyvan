@@ -27,7 +27,7 @@ final class DatabaseTest extends TestCase
             SQL)->fetchAll(PDO::FETCH_NUM);
 
         self::assertSame(
-            [['demo-north', 2, 2, 6, 2], ['demo-south', 2, 2, 6, 2]],
+            [['demo-north', 2, 2, 6, 3], ['demo-south', 2, 2, 6, 3]],
             $counts,
         );
     }

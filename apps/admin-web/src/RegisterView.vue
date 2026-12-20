@@ -3,8 +3,9 @@ import { t } from './i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import HoursEditor from './HoursEditor.vue'
-import { canConfigure, money, ops, problem, recordName, type Entity, type Hours, type MasterData, type RecordRow } from './operations'
+import { canConfigure, money, ops, problem, recordName, type Entity as Resource, type Hours, type MasterData, type RecordRow } from './operations'
 
+type Entity = Exclude<Resource, 'areas'>
 const props = defineProps<{ entity: Entity; csrfToken: string; role: string }>()
 const emit = defineEmits<{ sessionExpired: [] }>()
 const data = ref<MasterData | null>(null)
@@ -20,7 +21,7 @@ const error = ref('')
 const saved = ref('')
 const labels = {
   categories: 'Kategorier', services: 'Tjänster', addons: 'Tillval',
-  staff: 'Personal', vans: 'Fordon', customers: 'Kunder', areas: 'Serviceområden',
+  staff: 'Personal', vans: 'Fordon', customers: 'Kunder',
 }
 const serviceTabs = ['services', 'categories', 'addons'] as const
 const canEdit = computed(() => entity.value === 'customers' || canConfigure(props.role))
@@ -60,12 +61,6 @@ const fields = computed<Field[]>(() => {
       { key: 'email', label: 'Testmejl', type: 'email', optional: true },
       { key: 'phone', label: 'Testtelefon', type: 'tel', optional: true },
       { key: 'marketing', label: 'Marknadsföringssamtycke', type: 'checkbox' },
-    ],
-    areas: [
-      { key: 'south', label: 'Sydlig latitud', type: 'number', min: -90, max: 90 },
-      { key: 'north', label: 'Nordlig latitud', type: 'number', min: -90, max: 90 },
-      { key: 'west', label: 'Västlig longitud', type: 'number', min: -180, max: 180 },
-      { key: 'east', label: 'Östlig longitud', type: 'number', min: -180, max: 180 },
     ],
   }
   return [{ key: name, label: 'Namn' }, ...extras[entity.value], { key: 'active', label: 'Aktiv', type: 'checkbox' }]
@@ -136,7 +131,6 @@ function details(row: RecordRow): string {
   }
   if (row.schedule) return `${row.schedule.open}–${row.schedule.close} · ${row.schedule.days.length} ${t('dagar/vecka')}`
   if (entity.value === 'customers') return [row.email, row.phone].filter(Boolean).join(' · ')
-  if (entity.value === 'areas') return `${Number(row.south)}–${Number(row.north)}° N · ${Number(row.west)}–${Number(row.east)}° ${t('Ö')}`
   return ''
 }
 
@@ -260,7 +254,7 @@ onMounted(load)
             v-else
             :type="field.type ?? 'text'"
             :value="valueFor(field)"
-            :step="field.type === 'number' ? field.unit ? 0.01 : entity === 'areas' ? 0.000001 : 1 : undefined"
+            :step="field.type === 'number' ? field.unit ? 0.01 : 1 : undefined"
             :required="!field.optional"
             :min="field.min"
             :max="field.max"

@@ -80,6 +80,7 @@ final readonly class Dispatch
     {
         return $this->store->rows(<<<'SQL'
             SELECT j.appointment_id, j.progress, j.updated_at, v.name AS van, d.display_name AS driver, a.name AS area,
+                b.van_id, b.latitude, b.longitude, b.starts_at, b.version, j.valid_until,
                 GREATEST(1, CEILING((100 - j.progress) * 25 / 100)) AS eta_minutes
             FROM mock_journeys j
             JOIN appointments b ON b.id = j.appointment_id AND b.organization_id = j.organization_id

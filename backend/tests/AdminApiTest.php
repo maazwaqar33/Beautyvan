@@ -323,6 +323,52 @@ final class AdminApiTest extends TestCase
         self::assertContains('cancelled', array_column($messagesForBooking, 'state'));
     }
 
+    public function testPolygonCoverageMatchesBookingRules(): void
+    {
+        $fixture = $this->operationsFixture();
+        $token = $fixture['token'];
+        $csrf = $fixture['csrf'];
+        $booking = $fixture['booking'];
+        $data = $this->payload($this->request('GET', 'operations/data', token: $token));
+        $id = $data['areas'][0]['id'];
+        $zone = [
+            'name' => 'Test zone', 'active' => true, 'version' => 1, 'service_ids' => [$booking['service_id']],
+            'boundary' => [[18.0, 59.30], [18.2, 59.30], [18.2, 59.40], [18.1, 59.35], [18.0, 59.40]],
+        ];
+        $save = fn (array $body): ResponseInterface =>
+            $this->request('PUT', "operations/records/areas/$id", $body, $token, $csrf);
+        $invalid = $zone;
+        $invalid['boundary'] = [[18, 59], [19, 60], [18, 60], [19, 59]];
+        self::assertSame(422, $save($invalid)->getStatusCode());
+        $invalid['boundary'] = [['x' => 18, 'y' => 59], [19, 60], [20, 61]];
+        self::assertSame(422, $save($invalid)->getStatusCode());
+        $invalid['boundary'] = [[18, 59], [19, 60], [20, 61]];
+        self::assertSame(422, $save($invalid)->getStatusCode());
+        $invalid = $zone;
+        $invalid['service_ids'] = [$fixture['consultation']];
+        self::assertSame(422, $save($invalid)->getStatusCode());
+        $saved = $save($zone);
+        self::assertSame(200, $saved->getStatusCode(), (string) $saved->getBody());
+        self::assertSame(409, $save($zone)->getStatusCode());
+        $coverage = fn (float $lat, float $lng): array => $this->payload($this->request('POST', 'operations/coverage', [
+            'latitude' => $lat, 'longitude' => $lng, 'service_id' => $booking['service_id'],
+        ], $token, $csrf))['areas'];
+        self::assertCount(1, $coverage(59.34, 18.06));
+        self::assertCount(1, $coverage(59.35, 18.1));
+        self::assertCount(0, $coverage(59.39, 18.1));
+        $outside = array_replace($booking, ['latitude' => 59.39, 'longitude' => 18.1]);
+        foreach (['appointments', 'availability'] as $endpoint) {
+            self::assertSame(422, $this->request('POST', 'operations/' . $endpoint, $outside, $token, $csrf)
+                ->getStatusCode());
+        }
+        self::assertSame(201, $this->request('POST', 'operations/appointments', $booking, $token, $csrf)
+            ->getStatusCode());
+        $zone['version'] = 2;
+        $zone['active'] = false;
+        self::assertSame(200, $save($zone)->getStatusCode());
+        self::assertCount(0, $coverage(59.34, 18.06));
+    }
+
     public function testOperationsEnforceTenantAndWritePermissions(): void
     {
         $fixture = $this->operationsFixture();
@@ -331,6 +377,10 @@ final class AdminApiTest extends TestCase
         $token = $this->token($session);
         $csrf = (string) $this->payload($session)['csrfToken'];
         self::assertSame(403, $this->request('GET', 'operations/data', token: $token)->getStatusCode());
+        $point = ['latitude' => 59.34, 'longitude' => 18.06, 'service_id' => $fixture['booking']['service_id']];
+        self::assertSame(403, $this->request('POST', 'operations/coverage', $point, $token, $csrf)->getStatusCode());
+        $withoutCsrf = $this->request('POST', 'operations/coverage', $point, $fixture['token']);
+        self::assertSame(403, $withoutCsrf->getStatusCode());
         $denied = $this->request('POST', 'operations/records/services', [], $token, $csrf);
         self::assertSame(403, $denied->getStatusCode());
         self::assertSame(200, $this->request('GET', 'operations/reports', token: $token)->getStatusCode());
@@ -343,6 +393,8 @@ final class AdminApiTest extends TestCase
         $reception = $this->login($this->enroll(AdminRole::Reception));
         $receptionToken = $this->token($reception);
         $receptionCsrf = (string) $this->payload($reception)['csrfToken'];
+        $foreign = $this->request('POST', 'operations/coverage', $point, $receptionToken, $receptionCsrf);
+        self::assertSame(422, $foreign->getStatusCode());
         self::assertSame(422, $this->request(
             'POST',
             'operations/appointments',

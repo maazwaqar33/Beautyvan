@@ -376,6 +376,45 @@ paths:
           description: Simulated payment outcome recorded
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/coverage:
+    x-audience: admin
+    post:
+      operationId: checkAdminTreatmentCoverage
+      summary: Find active company zones covering a treatment location
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [service_id, latitude, longitude]
+              properties:
+                service_id: { type: integer, minimum: 1, maximum: 2147483647 }
+                latitude: { type: number, minimum: -90, maximum: 90 }
+                longitude: { type: number, minimum: -180, maximum: 180 }
+      responses:
+        '200':
+          description: Matching active zones including boundary points
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [areas]
+                properties:
+                  areas:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/admin/operations/fleet:
     x-audience: admin
     get:
@@ -609,6 +648,7 @@ components:
       name: resource
       in: path
       required: true
+      description: For areas, boundary accepts 3 to 64 distinct longitude and latitude pairs without a repeated closing point. An empty service_ids array allows all treatments. See API.md for legacy rectangles.
       schema: { enum: [categories, services, addons, staff, vans, customers, areas] }
     OperationsFirst: { name: first, in: query, schema: { type: string, format: date } }
     OperationsLast: { name: last, in: query, schema: { type: string, format: date } }
