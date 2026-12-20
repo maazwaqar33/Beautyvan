@@ -14,3 +14,5 @@ Apply tenant and role scope before aggregating. Date filters use Stockholm calen
 | Consultation and notifications | Count appointment and delivery outcome records in the applicable date window. | Operations |
 
 Validate aggregate values against deterministic fixtures, check authorized drill-down reconciliation and include a table alternative with each interactive chart.
+
+The current admin report filters by appointment start date. It excludes cancelled bookings from booked value and shows simulated deposits and refunds linked to the selected appointments. It displays external revenue as unavailable. The notification table groups scheduled appointment jobs by their scheduled delivery date and current state. Net utilization, customer cohort counts and dedicated payment event-date reporting remain pending.

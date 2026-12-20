@@ -11,6 +11,7 @@ use BeautyVan\Identity\AdminSecrets;
 use BeautyVan\Infrastructure\Database;
 use BeautyVan\Infrastructure\OutboxWorker;
 use BeautyVan\Integration\LocalNotificationInbox;
+use BeautyVan\Operations\StockholmTime;
 use Nyholm\Psr7\ServerRequest;
 use OTPHP\TOTP;
 use PDO;
@@ -43,7 +44,9 @@ final class AdminApiTest extends TestCase
             ]);
             $tables = [
                 'mobile_sessions', 'admin_sessions', 'admin_audit', 'organization_appearance',
-                'mock_notification_inbox', 'outbox_jobs', 'admin_recovery', 'admin_accounts', 'vans', 'staff',
+                'mock_notification_inbox', 'outbox_jobs', 'mock_journeys', 'mock_payments', 'appointment_events',
+                'appointments', 'customer_consent', 'service_addons', 'services', 'service_categories', 'service_areas',
+                'operation_policies', 'admin_recovery', 'admin_accounts', 'customers', 'vans', 'staff',
             ];
             foreach ($tables as $table) {
                 $this->db->prepare('DELETE FROM ' . $table . ' WHERE organization_id = :id')
@@ -220,6 +223,158 @@ final class AdminApiTest extends TestCase
         self::assertTrue(password_verify($password, (string) $account->fetchColumn()));
     }
 
+    public function testOperationsCalendarEnforcesTravelCoverageAndIdempotency(): void
+    {
+        $fixture = $this->operationsFixture();
+        $booking = $fixture['booking'];
+        $token = $fixture['token'];
+        $csrf = $fixture['csrf'];
+        $operation = fn (array $fields): ResponseInterface =>
+            $this->request('POST', 'operations/appointments', $fields, $token, $csrf);
+        $first = $operation($booking);
+        self::assertSame(201, $first->getStatusCode(), (string) $first->getBody());
+        $id = (int) $this->payload($first)['id'];
+        self::assertSame($id, $this->payload($operation($booking))['id']);
+        self::assertSame(409, $operation(array_replace($booking, [
+            'starts_at' => $fixture['day'] . 'T11:00',
+        ]))->getStatusCode());
+
+        self::assertSame(409, $operation(array_replace($booking, [
+            'request_key' => '10000000-0000-4000-8000-000000000002',
+            'starts_at' => $fixture['day'] . 'T10:45',
+        ]))->getStatusCode());
+        $availability = $this->request('POST', 'operations/availability', $booking, $token, $csrf);
+        self::assertSame(200, $availability->getStatusCode());
+        $slots = $this->payload($availability)['slots'];
+        self::assertNotContains($fixture['day'] . 'T10:30', $slots);
+        self::assertContains($fixture['day'] . 'T12:00', $slots);
+        self::assertSame(409, $this->request('POST', "operations/appointments/$id/status", [
+            'status' => 'on_the_way', 'version' => 1,
+        ], $token, $csrf)->getStatusCode());
+        self::assertSame(422, $operation(array_replace($booking, [
+            'request_key' => '10000000-0000-4000-8000-000000000003',
+            'latitude' => 50.50,
+            'starts_at' => $fixture['day'] . 'T13:00',
+        ]))->getStatusCode());
+        $consult = $operation(array_replace($booking, [
+            'service_id' => $fixture['consultation'], 'request_key' => '10000000-0000-4000-8000-000000000004',
+            'starts_at' => $fixture['day'] . 'T13:00', 'van_id' => null, 'driver_id' => null, 'address' => null,
+            'latitude' => null, 'longitude' => null, 'addons' => [],
+        ]));
+        self::assertSame(201, $consult->getStatusCode(), (string) $consult->getBody());
+
+        $range = ['first' => $fixture['day'], 'last' => $fixture['day']];
+        $calendar = $this->request('GET', 'operations/appointments', token: $token, query: $range);
+        self::assertSame(200, $calendar->getStatusCode());
+        $visits = $this->payload($calendar)['appointments'];
+        self::assertSame(['treatment', 'consultation'], array_column($visits, 'kind'));
+        self::assertNull($visits[1]['van_id']);
+
+        $money = $this->request('POST', "operations/appointments/$id/payments", [
+            'operation' => 'paid', 'channel' => 'swish',
+        ], $token, $csrf);
+        self::assertSame(204, $money->getStatusCode(), (string) $money->getBody());
+        self::assertSame(204, $this->request('POST', "operations/appointments/$id/payments", [
+            'operation' => 'refunded', 'channel' => 'swish',
+        ], $token, $csrf)->getStatusCode());
+        $report = $this->payload($this->request('GET', 'operations/reports', token: $token, query: $range));
+        self::assertSame(2, $report['total']);
+        self::assertSame(2500, $report['mock_paid_ore']);
+        self::assertSame(2500, $report['mock_refunded_ore']);
+        $csv = $this->request('GET', 'operations/reports.csv', token: $token, query: $range);
+        self::assertStringContainsString("'=Fixture treatment", (string) $csv->getBody());
+
+        self::assertSame(204, $this->request('POST', "operations/appointments/$id/status", [
+            'status' => 'cancelled', 'version' => 1,
+        ], $token, $csrf)->getStatusCode());
+        $messages = $this->payload($this->request('GET', 'operations/notifications', token: $token));
+        $messagesForBooking = array_values(array_filter(
+            $messages['messages'],
+            static fn (array $message): bool => $message['appointment_id'] === $id,
+        ));
+        self::assertSame('appointment_cancelled', $messagesForBooking[0]['template']);
+        self::assertContains('cancelled', array_column($messagesForBooking, 'state'));
+    }
+
+    public function testOperationsEnforceTenantAndWritePermissions(): void
+    {
+        $fixture = $this->operationsFixture();
+        $account = $this->enroll(AdminRole::Accountant);
+        $session = $this->login($account);
+        $token = $this->token($session);
+        $csrf = (string) $this->payload($session)['csrfToken'];
+        self::assertSame(403, $this->request('GET', 'operations/data', token: $token)->getStatusCode());
+        $denied = $this->request('POST', 'operations/records/services', [], $token, $csrf);
+        self::assertSame(403, $denied->getStatusCode());
+        self::assertSame(200, $this->request('GET', 'operations/reports', token: $token)->getStatusCode());
+        self::assertSame(403, $this->request(
+            'POST',
+            'operations/records/categories',
+            ['name' => 'Tests', 'active' => true],
+            $fixture['token'],
+        )->getStatusCode());
+        $reception = $this->login($this->enroll(AdminRole::Reception));
+        $receptionToken = $this->token($reception);
+        $receptionCsrf = (string) $this->payload($reception)['csrfToken'];
+        self::assertSame(422, $this->request(
+            'POST',
+            'operations/appointments',
+            $fixture['booking'],
+            $receptionToken,
+            $receptionCsrf,
+        )->getStatusCode());
+    }
+
+    /** @return array{token: string, csrf: string, day: string, consultation: int, booking: array<string, mixed>} */
+    private function operationsFixture(): array
+    {
+        $owner = $this->enroll(AdminRole::Owner);
+        $session = $this->login($owner);
+        $token = $this->token($session);
+        $csrf = (string) $this->payload($session)['csrfToken'];
+        $add = function (string $name, array $fields) use ($token, $csrf): int {
+            $record = $fields + ['active' => true];
+            $response = $this->request('POST', 'operations/records/' . $name, $record, $token, $csrf);
+            self::assertSame(201, $response->getStatusCode(), (string) $response->getBody());
+            return (int) $this->payload($response)['id'];
+        };
+        $schedule = [
+            'days' => [1, 2, 3, 4, 5, 6, 7], 'open' => '08:00', 'close' => '20:00',
+            'breakStart' => null, 'breakEnd' => null, 'closedDates' => [],
+        ];
+        $staff = $add('staff', ['display_name' => 'Fixture Operations', 'schedule' => $schedule,
+            'can_practice' => true, 'can_drive' => true]);
+        $van = $add('vans', ['name' => 'Fixture vehicle', 'schedule' => $schedule]);
+        $customer = $add('customers', ['display_name' => 'Fixture Customer', 'email' => $owner['email'],
+            'phone' => null, 'marketing' => true]);
+        $category = $add('categories', ['name' => 'Fixture category']);
+        $serviceFields = [
+            'category_id' => $category, 'duration_minutes' => 30, 'price_ore' => 10000,
+            'vat_basis_points' => null, 'eligible_staff' => [$staff],
+        ];
+        $service = $add('services', ['name' => '=Fixture treatment', 'kind' => 'treatment'] + $serviceFields);
+        $consultation = $add('services', ['name' => 'Fixture consultation', 'kind' => 'consultation'] + $serviceFields);
+        $addon = $add('addons', ['name' => 'Fixture extra', 'service_id' => $service,
+            'duration_minutes' => 10, 'price_ore' => 500]);
+        $add('areas', [
+            'name' => 'Fixture Stockholm', 'south' => 59.20, 'north' => 59.44, 'west' => 17.8, 'east' => 18.3,
+        ]);
+        $data = $this->payload($this->request('GET', 'operations/data', token: $token));
+        $policy = $data['policy'];
+        $policy['deposit_ore'] = 2500;
+        self::assertSame(200, $this->request('PUT', 'operations/policy', $policy, $token, $csrf)->getStatusCode());
+        $day = new \DateTimeImmutable('tomorrow', StockholmTime::local())->format('Y-m-d');
+        return [
+            'token' => $token, 'csrf' => $csrf, 'day' => $day, 'consultation' => $consultation,
+            'booking' => [
+                'customer_id' => $customer, 'service_id' => $service, 'practitioner_id' => $staff,
+                'van_id' => $van, 'driver_id' => $staff, 'address' => 'Fixture stop',
+                'latitude' => 59.34, 'longitude' => 18.06, 'starts_at' => $day . 'T10:00',
+                'addons' => [$addon], 'request_key' => '10000000-0000-4000-8000-000000000001',
+            ],
+        ];
+    }
+
     /** @return array{slug: string, email: string, password: string, totp: TOTP} */
     private function enroll(AdminRole $role, bool $withVan = false): array
     {
@@ -255,7 +410,7 @@ final class AdminApiTest extends TestCase
     }
 
     /**
-     * @param array<string, string|int> $body
+     * @param array<string, mixed> $body
      * @param array<string, string> $query
      */
     private function request(

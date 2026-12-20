@@ -34,12 +34,12 @@ export interface Appearance {
 }
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly code: string) {
+  constructor(public readonly status: number, public readonly code: string, public readonly detail = '') {
     super(code)
   }
 }
 
-async function requestAdmin<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function requestAdmin<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api/v1/admin/${path}`, {
     ...options,
     credentials: 'same-origin',
@@ -47,7 +47,11 @@ async function requestAdmin<T>(path: string, options: RequestInit = {}): Promise
   })
   if (!response.ok) {
     const error = await response.json().catch(() => null)
-    throw new ApiError(response.status, typeof error?.code === 'string' ? error.code : 'request_failed')
+    throw new ApiError(
+      response.status,
+      typeof error?.code === 'string' ? error.code : 'request_failed',
+      typeof error?.message === 'string' ? error.message : '',
+    )
   }
   return response.status === 204 ? undefined as T : response.json()
 }

@@ -20,6 +20,10 @@ Use `docker compose --profile jobs up -d worker scheduler` to run the queue and 
 
 In separate terminals, run `npm ci` and `npm run dev` in `apps/admin-web` and `apps/customer-web`. The admin app runs on [port 5173](http://127.0.0.1:5173/) and the customer app on [port 5174](http://127.0.0.1:5174/bokning/boka-tid). The customer scaffold currently checks service health. See [progress](docs/PROGRESS.md) for delivery status.
 
+### Run a Phase 1 admin workflow
+
+Sign in as the demo owner. Use **Tjänster**, **Personal**, **Fordon**, and **Inställningar** to set up the catalogue, resource schedules, service coverage and policies. Open **Bokningar** to create a consultation or a mobile treatment, find available times, reschedule, or cancel. For a treatment due within three hours, start the route with **På väg** and use **Flotta** to advance the mock route. Set **Framme** on the booking to close the route. Check the message queue in **Meddelanden** and download a filtered CSV from **Rapporter**.
+
 ### Create a synthetic admin
 
 Run the migrations and seed first. Pipe a synthetic passphrase of 12 to 128 bytes on standard input to the following CLI command. It returns a one-time authenticator setup URI for that account. Use the URI or its `secret` parameter to add the time-based account in an authenticator app.

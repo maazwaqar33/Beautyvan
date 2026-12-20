@@ -25,7 +25,29 @@ Add routes to the contract and tests before using them. Preserve backwards compa
 | GET `/appearance` | Read the signed-in company's palette and version. |
 | PUT `/appearance` | Publish an allowlisted palette as the owner. Supply the current version to avoid overwriting another update. |
 
-The admin application sends requests through its own origin. The backend checks the configured origin on state-changing requests, and accepts an `X-CSRF-Token` matching the current session for sign-out and appearance publishing. The customer app only proxies health in the current development stage.
+The admin application sends requests through its own origin. An authenticated write must include the configured origin and the current session's `X-CSRF-Token`. The customer app currently proxies health.
+
+## Phase 1 operations
+
+Paths in this table are relative to `/api/v1/admin/operations`. The session determines company scope. Owners and operations can use every operation, reception can manage customers and bookings and view messages, and accountants can read and export reports.
+
+| Method and path | Behavior |
+|---|---|
+| GET `/data` | Return company registers and booking policy. |
+| POST `/records/{resource}` and PUT `/records/{resource}/{id}` | Create or version-update categories, services, add-ons, staff, vans, customers and service areas. Set `active` to false to archive a record. |
+| PUT `/policy` | Update versioned booking buffers, lead time, customer policy, test deposit and simulated communication settings. |
+| GET `/appointments` | List bookings between inclusive Stockholm calendar dates `first` and `last`. Filter by `practitioner`, `van` or `customer` ID. |
+| POST `/availability` | Return valid half-hour starts on the date in `starts_at` for the selected resources. Include `appointment_id` when rescheduling. Suggestions remain subject to validation at save time. |
+| POST `/appointments` and PUT `/appointments/{id}` | Create or reschedule a visit. Send a stable UUID as `request_key` for retries and send the current `version` when editing. |
+| POST `/appointments/{id}/status` | Change a booking's status with the current version. Starting a route and marking arrival require owner or operations access. |
+| POST `/appointments/{id}/payments` | Record a simulated approval, decline or refund as owner or operations. |
+| GET `/fleet` and POST `/fleet/{id}/advance` | List unexpired simulated routes and advance a route by appointment ID. |
+| GET `/notifications` and POST `/notifications/{id}/retry` | Inspect booking notification jobs and retry a failed job as owner or operations. |
+| GET `/reports` and GET `/reports.csv` | View and export company bookings by date, vehicle and practitioner. |
+| GET `/customers/{id}/export` | Export a synthetic customer's stored details, bookings and consent events. |
+| POST `/import-check` | Validate up to 20 synthetic customer rows and flag duplicates. This endpoint performs a dry run. |
+
+Appointment request times use `YYYY-MM-DDTHH:mm` in Stockholm. Calendar records return UTC database timestamps. Digital consultations require a practitioner and omit vehicle, driver and address fields. Invalid input returns `422`, resource or version conflicts return `409`, and unsupported roles return `403`.
 
 ## Staff development endpoints
 

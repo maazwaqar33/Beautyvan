@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { ApiError, getAppearance, getSession, signOut, type AdminProfile, type Palette, type Theme } from './api'
 import SignInView from './SignInView.vue'
 import RecoveryView from './RecoveryView.vue'
+import { canConfigure, canReport } from './operations'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,11 +17,34 @@ const passwordReset = ref(false)
 const palette = ref<Palette>('sage')
 const savedTheme = localStorage.getItem('beautyvan-admin-theme')
 const theme = ref<Theme>(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'system')
+const navigation = [
+  { name: 'overview', label: 'Översikt' },
+  { name: 'calendar', label: 'Kalender' },
+  { name: 'bookings', label: 'Bokningar' },
+  { name: 'services', label: 'Tjänster' },
+  { name: 'customers', label: 'Kunder' },
+  { name: 'vans', label: 'Fordon' },
+  { name: 'staff', label: 'Personal' },
+  { name: 'fleet', label: 'Flotta' },
+  { name: 'messages', label: 'Meddelanden' },
+  { name: 'reports', label: 'Rapporter' },
+  { name: 'settings', label: 'Inställningar' },
+]
+const visibleNavigation = computed(() => profile.value
+  ? navigation.filter(({ name }) => allows(name, profile.value!)) : [])
 
 watch(theme, (value) => localStorage.setItem('beautyvan-admin-theme', value))
 
+function allows(name: string, user: AdminProfile): boolean {
+  if (name === 'overview') return true
+  if (name === 'appearance') return user.canManageAppearance
+  if (name === 'reports') return canReport(user.role)
+  if (['fleet', 'settings', 'areas'].includes(name)) return canConfigure(user.role)
+  return user.role !== 'accountant'
+}
+
 function redirectRestricted(user: AdminProfile) {
-  if (route.name === 'appearance' && !user.canManageAppearance) {
+  if (!allows(String(route.name), user)) {
     void router.replace({ name: 'overview' })
   }
 }
@@ -153,7 +177,11 @@ onMounted(restoreSession)
           <span>{{ profile.displayName }}</span>
         </div>
         <nav aria-label="Administration">
-          <RouterLink :to="{ name: 'overview' }">Översikt</RouterLink>
+          <RouterLink
+            v-for="item in visibleNavigation"
+            :key="item.name"
+            :to="{ name: item.name }"
+          >{{ item.label }}</RouterLink>
           <RouterLink
             v-if="profile.canManageAppearance"
             :to="{ name: 'appearance' }"
@@ -190,6 +218,15 @@ onMounted(restoreSession)
             :is="Component"
             v-else-if="route.name === 'overview'"
             :theme-key="`${theme}-${palette}`"
+            :role="profile.role"
+            @session-expired="sessionExpired"
+          />
+          <component
+            :is="Component"
+            v-else-if="allows(String(route.name), profile)"
+            :key="route.name"
+            :csrf-token="profile.csrfToken"
+            :role="profile.role"
             @session-expired="sessionExpired"
           />
         </RouterView>

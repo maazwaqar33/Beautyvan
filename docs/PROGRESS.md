@@ -1,6 +1,6 @@
 # Progress
 
-Current stage is P1.1. The temporary public development repository is accepted for synthetic work while the client repository is pending. Hosted CI has yet to run.
+The Phase 1 admin operations increment is active. The temporary public development repository is accepted for synthetic work while the client repository is pending.
 
 - Work is on `feature/phase-1-foundation`. The foundation is recorded in local commit `1b5bd0a`.
 - Read the project brief locally. Reviewed 28 public sitemap URLs and confirmed Cliento on the booking route and the separate address page.
@@ -30,6 +30,12 @@ Checks ran on 20 December 2026 using PHP 8.6.1, the pinned MySQL 8.4 LTS image a
 - A local Chrome run completed authenticator sign-in, rendered the MySQL dashboard and signed out successfully.
 - The admin overview counts scoped customers, staff, vehicles and service types. The owner can publish a predefined palette with version checks. Richer booking metrics and cross-app branding remain pending. The native staff session endpoint is ready for a future Flutter client.
 
-The website cutover is planned for the two existing booking paths. The client still needs to approve the routing method, CTA service mappings, provisional journey and treatment of existing Cliento bookings. The service catalogue, availability and booking engine will provide the Cliento replacement. Staff appointments, route status and expiring tracking links will provide the Shipday replacement.
+## Phase 1 admin operations
+
+- Manage services, categories, add-ons, eligible practitioners, customer contacts and marketing consent, vehicles, weekly shifts, breaks, closures, rectangular service areas and booking policies.
+- Create appointments for treatments and digital consultations, view the calendar, search valid start times, reschedule and track booking status. The API checks service area, shifts, preparation, parking, cleanup and travel time before saving.
+- Record simulated deposits and refunds, manage test dispatch with an arrival estimate, inspect scheduled messages, export filtered reports and run a synthetic customer CSV validation.
+- PHPUnit passed 14 tests and 114 assertions on MySQL. Admin lint, build, two unit tests and four Playwright regressions passed. A separate Chrome run signed in through the real API and verified ten operational screens, booking time suggestions, a CSV download and a 390 px viewport.
+- Customer booking and appointment management on the two legacy website paths, staff device workflows, consultation links, live GPS and customer tracking, polygon coverage, and booking-history imports remain open. The client still needs to approve the production cutover and handling of existing bookings.
 
 See the [feature checklist](FEATURE_CHECKLIST.md) for pending gates.

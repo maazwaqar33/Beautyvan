@@ -153,6 +153,374 @@ paths:
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/data:
+    x-audience: admin
+    get:
+      operationId: getOperationsRegisters
+      summary: Read operational registers and policy
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Operational registers and policy
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/records/{resource}:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsResource'
+    post:
+      operationId: createOperationsRecord
+      summary: Create an operational record
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperationsObject'
+      responses:
+        '201':
+          description: Created record ID
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/records/{resource}/{id}:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsId'
+      - $ref: '#/components/parameters/OperationsResource'
+    put:
+      operationId: updateOperationsRecord
+      summary: Update an operational record with its current version
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperationsObject'
+      responses:
+        '200':
+          description: Updated record ID
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/policy:
+    x-audience: admin
+    put:
+      operationId: updateBookingPolicy
+      summary: Update the versioned booking policy
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperationsObject'
+      responses:
+        '200':
+          description: Updated policy
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/appointments:
+    x-audience: admin
+    get:
+      operationId: getAdminAppointments
+      summary: List company appointments
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsFirst'
+        - $ref: '#/components/parameters/OperationsLast'
+        - $ref: '#/components/parameters/OperationsPractitioner'
+        - $ref: '#/components/parameters/OperationsVan'
+        - $ref: '#/components/parameters/OperationsCustomer'
+      responses:
+        '200':
+          description: Company appointments
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createAdminAppointment
+      summary: Create an appointment with a stable request key
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAppointmentInput'
+      responses:
+        '201':
+          description: Created appointment ID
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/appointments/{id}:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsId'
+    put:
+      operationId: updateAdminAppointment
+      summary: Reschedule or reassign an appointment with its current version
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAppointmentInput'
+      responses:
+        '200':
+          description: Updated appointment ID
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/availability:
+    x-audience: admin
+    post:
+      operationId: checkAdminAvailability
+      summary: Find half-hour starts for the selected day and resources
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAppointmentInput'
+      responses:
+        '200':
+          description: Stockholm local starts
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/appointments/{id}/status:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsId'
+    post:
+      operationId: updateAdminAppointmentStatus
+      summary: Apply a versioned booking status transition
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAppointmentStatus'
+      responses:
+        '204':
+          description: Booking status updated
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/appointments/{id}/payments:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsId'
+    post:
+      operationId: simulateAdminPayment
+      summary: Record a simulated payment outcome
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminMockPayment'
+      responses:
+        '204':
+          description: Simulated payment outcome recorded
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/fleet:
+    x-audience: admin
+    get:
+      operationId: getAdminFleet
+      summary: List active simulated journeys
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Unexpired simulated journeys
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/fleet/{id}/advance:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsId'
+    post:
+      operationId: advanceAdminJourney
+      summary: Advance a simulated journey by appointment ID
+      security:
+        - adminSession: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Journey advanced
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/notifications:
+    x-audience: admin
+    get:
+      operationId: getAdminBookingMessages
+      summary: List recent appointment notification jobs
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Appointment notification jobs
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/notifications/{id}/retry:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsId'
+    post:
+      operationId: retryAdminBookingMessage
+      summary: Retry a failed appointment notification job
+      security:
+        - adminSession: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Job queued
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/reports:
+    x-audience: admin
+    get:
+      operationId: getAdminOperationsReport
+      summary: Read scoped bookings and mock payment metrics
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsFirst'
+        - $ref: '#/components/parameters/OperationsLast'
+        - $ref: '#/components/parameters/OperationsPractitioner'
+        - $ref: '#/components/parameters/OperationsVan'
+      responses:
+        '200':
+          description: Company booking metrics
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/reports.csv:
+    x-audience: admin
+    get:
+      operationId: exportAdminOperationsReport
+      summary: Export scoped booking records
+      security:
+        - adminSession: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsFirst'
+        - $ref: '#/components/parameters/OperationsLast'
+        - $ref: '#/components/parameters/OperationsPractitioner'
+        - $ref: '#/components/parameters/OperationsVan'
+      responses:
+        '200':
+          description: Booking CSV export
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/customers/{id}/export:
+    x-audience: admin
+    parameters:
+      - $ref: '#/components/parameters/OperationsId'
+    get:
+      operationId: exportAdminCustomer
+      summary: Export a customer's operational data
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Customer and booking history JSON
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/operations/import-check:
+    x-audience: admin
+    post:
+      operationId: checkAdminCustomerImport
+      summary: Validate synthetic customer rows without writing them
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminImportInput'
+      responses:
+        '200':
+          description: Validation results
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/mobile/session:
     x-audience: mobile
     post:
@@ -199,6 +567,18 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 components:
+  parameters:
+    OperationsId: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    OperationsResource:
+      name: resource
+      in: path
+      required: true
+      schema: { enum: [categories, services, addons, staff, vans, customers, areas] }
+    OperationsFirst: { name: first, in: query, schema: { type: string, format: date } }
+    OperationsLast: { name: last, in: query, schema: { type: string, format: date } }
+    OperationsPractitioner: { name: practitioner, in: query, schema: { type: integer, minimum: 1 } }
+    OperationsVan: { name: van, in: query, schema: { type: integer, minimum: 1 } }
+    OperationsCustomer: { name: customer, in: query, schema: { type: integer, minimum: 1 } }
   securitySchemes:
     adminSession: { type: apiKey, in: cookie, name: bv_admin }
     csrfToken: { type: apiKey, in: header, name: X-CSRF-Token }
@@ -237,6 +617,54 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    OperationsObject:
+      type: object
+      description: Operational fields depend on the register or company policy.
+    AdminAppointmentInput:
+      type: object
+      additionalProperties: false
+      required: [customer_id, service_id, practitioner_id, starts_at, addons]
+      properties:
+        customer_id: { type: integer, minimum: 1 }
+        service_id: { type: integer, minimum: 1 }
+        practitioner_id: { type: integer, minimum: 1 }
+        van_id: { type: [integer, 'null'], minimum: 1 }
+        driver_id: { type: [integer, 'null'], minimum: 1 }
+        address: { type: [string, 'null'], maxLength: 200 }
+        latitude: { type: [number, 'null'], minimum: -90, maximum: 90 }
+        longitude: { type: [number, 'null'], minimum: -180, maximum: 180 }
+        starts_at: { type: string, maxLength: 16, example: '2026-12-22T13:00' }
+        addons: { type: array, uniqueItems: true, maxItems: 12, items: { type: integer, minimum: 1 } }
+        request_key: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        appointment_id: { type: [integer, 'null'], minimum: 1 }
+    AdminAppointmentStatus:
+      type: object
+      additionalProperties: false
+      required: [version, status]
+      properties:
+        version: { type: integer, minimum: 1 }
+        status: { enum: [on_the_way, arrived, completed, cancelled, no_show] }
+    AdminMockPayment:
+      type: object
+      additionalProperties: false
+      required: [operation, channel]
+      properties:
+        operation: { enum: [paid, declined, refunded] }
+        channel: { enum: [card, swish] }
+    AdminImportInput:
+      type: object
+      additionalProperties: false
+      required: [records]
+      properties:
+        records:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            properties:
+              name: { type: string, maxLength: 160 }
+              email: { type: string, format: email }
     AdminProfile:
       type: object
       additionalProperties: false

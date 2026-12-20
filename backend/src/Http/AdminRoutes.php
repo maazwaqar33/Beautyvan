@@ -11,6 +11,7 @@ use BeautyVan\Identity\AdminRecovery;
 use BeautyVan\Identity\AdminSecrets;
 use BeautyVan\Identity\SessionAudience;
 use BeautyVan\Infrastructure\Database;
+use BeautyVan\Operations\Store;
 use PDO;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -35,6 +36,11 @@ final class AdminRoutes
             $group->get('/overview', $this->overview(...));
             $group->get('/appearance', $this->appearance(...));
             $group->put('/appearance', $this->saveAppearance(...));
+            (new OperationsRoutes(fn (ServerRequestInterface $request, bool $write): Store => new Store(
+                $this->db ??= Database::connect(),
+                $write ? $this->authorizeWrite($request) : $this->principal($request),
+                $this->access(),
+            )))->mount($group);
         });
     }
 

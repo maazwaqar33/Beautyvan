@@ -2,11 +2,13 @@
 import type { EChartsType } from 'echarts/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ApiError, getOverview, type Overview } from './api'
+import { ops, today, type State } from './operations'
 
-const props = defineProps<{ themeKey: string }>()
+const props = defineProps<{ themeKey: string; role: string }>()
 const emit = defineEmits<{ sessionExpired: [] }>()
 
 const overview = ref<Overview | null>(null)
+const dayCounts = ref<Record<State, number> | null>(null)
 const loading = ref(true)
 const error = ref(false)
 const category = ref<'all' | 'treatments' | 'consultations'>('all')
@@ -29,6 +31,27 @@ const stats = computed(() => overview.value ? [
   { label: 'Medarbetare', value: overview.value.staff },
   { label: 'Kunder', value: overview.value.customers },
 ] : [])
+const todayStats = computed(() => dayCounts.value ? [
+  { label: 'Kommande i dag', value: dayCounts.value.scheduled },
+  { label: 'På väg eller framme', value: dayCounts.value.on_the_way + dayCounts.value.arrived },
+  { label: 'Genomförda i dag', value: dayCounts.value.completed },
+  { label: 'Avbokade eller uteblivna', value: dayCounts.value.cancelled + dayCounts.value.no_show },
+] : [])
+
+async function loadToday() {
+  const dates = { first: today(), last: today() }
+  try {
+    if (props.role === 'accountant') {
+      dayCounts.value = (await ops.report(dates)).statuses
+    } else {
+      const counts: Record<State, number> = { scheduled: 0, on_the_way: 0, arrived: 0, completed: 0, cancelled: 0, no_show: 0 }
+      for (const appointment of (await ops.calendar(dates)).appointments) counts[appointment.status]++
+      dayCounts.value = counts
+    }
+  } catch (failure) {
+    if (failure instanceof ApiError && failure.status === 401) emit('sessionExpired')
+  }
+}
 
 async function load() {
   loading.value = true
@@ -82,6 +105,7 @@ watch([bars, chartElement, () => props.themeKey], renderChart, { flush: 'post' }
 onMounted(() => {
   systemTheme.addEventListener('change', renderChart)
   void load()
+  void loadToday()
 })
 onBeforeUnmount(() => {
   systemTheme.removeEventListener('change', renderChart)
@@ -114,6 +138,20 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <template v-else-if="overview">
+      <dl
+        v-if="todayStats.length"
+        class="stats"
+        aria-label="Dagens bokningar"
+      >
+        <div
+          v-for="stat in todayStats"
+          :key="stat.label"
+          class="panel stat"
+        >
+          <dt>{{ stat.label }}</dt>
+          <dd>{{ formatCount.format(stat.value) }}</dd>
+        </div>
+      </dl>
       <dl class="stats">
         <div
           v-for="stat in stats"

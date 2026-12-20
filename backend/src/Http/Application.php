@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BeautyVan\Http;
 
+use BeautyVan\Operations\OperationalError;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -40,6 +41,16 @@ final class Application
             Throwable $error,
         ) use ($factory): ResponseInterface {
             [$status, $code, $message] = match (true) {
+                $error instanceof OperationalError => [
+                    match ($error->reason) {
+                        'missing' => 404,
+                        'forbidden' => 403,
+                        'conflict', 'unavailable' => 409,
+                        default => 422,
+                    },
+                    $error->reason,
+                    $error->getMessage(),
+                ],
                 $error instanceof HttpProblem => [$error->status, $error->errorCode, $error->getMessage()],
                 $error instanceof HttpNotFoundException => [404, 'not_found', 'Route not found.'],
                 $error instanceof HttpMethodNotAllowedException => [405, 'method_not_allowed', 'Unsupported method.'],
