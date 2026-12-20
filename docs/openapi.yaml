@@ -21,8 +21,249 @@ paths:
                 properties:
                   status:
                     const: ok
+  /api/v1/admin/session:
+    x-audience: admin
+    post:
+      operationId: signInAdmin
+      summary: Sign in on the admin origin
+      requestBody:
+        $ref: '#/components/requestBodies/SignIn'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminProfile'
+        default:
+          $ref: '#/components/responses/Error'
+    get:
+      operationId: getAdminSession
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminProfile'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: revokeAdminSession
+      security:
+        - adminSession: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Session revoked
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/recovery:
+    x-audience: admin
+    post:
+      operationId: requestAdminRecovery
+      summary: Request a code through the local mail simulator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organization, email]
+              properties:
+                organization: { type: string, maxLength: 80 }
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '202':
+          description: Recovery request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: { const: accepted }
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: completeAdminRecovery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password, code]
+              properties:
+                token: { type: string, pattern: '^[a-f0-9]{64}$', writeOnly: true }
+                password: { type: string, minLength: 12, maxLength: 128, writeOnly: true }
+                code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+      responses:
+        '204':
+          description: Password changed and previous sessions revoked
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/overview:
+    x-audience: admin
+    get:
+      operationId: getAdminOverview
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          description: Current company counts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [vans, staff, customers, treatments, consultations]
+                properties:
+                  vans: { type: integer, minimum: 0 }
+                  staff: { type: integer, minimum: 0 }
+                  customers: { type: integer, minimum: 0 }
+                  treatments: { type: integer, minimum: 0 }
+                  consultations: { type: integer, minimum: 0 }
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/appearance:
+    x-audience: admin
+    get:
+      operationId: getAdminAppearance
+      security:
+        - adminSession: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Appearance'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: publishAdminAppearance
+      summary: Publish a palette with the current version as the company owner
+      security:
+        - adminSession: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Appearance'
+      responses:
+        '200':
+          $ref: '#/components/responses/Appearance'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/mobile/session:
+    x-audience: mobile
+    post:
+      operationId: signInMobile
+      summary: Issue a short-lived staff credential to the native app
+      requestBody:
+        $ref: '#/components/requestBodies/SignIn'
+      responses:
+        '200':
+          description: Mobile bearer credential and scope
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/MobileProfile'
+                  - type: object
+                    required: [accessToken, tokenType, expiresIn]
+                    properties:
+                      accessToken: { type: string }
+                      tokenType: { const: Bearer }
+                      expiresIn: { const: 1200 }
+        default:
+          $ref: '#/components/responses/Error'
+    get:
+      operationId: getMobileSession
+      security:
+        - mobileToken: []
+      responses:
+        '200':
+          description: Mobile role and scopes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileProfile'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: revokeMobileSession
+      security:
+        - mobileToken: []
+      responses:
+        '204':
+          description: Credential revoked
+        default:
+          $ref: '#/components/responses/Error'
 components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: bv_admin }
+    csrfToken: { type: apiKey, in: header, name: X-CSRF-Token }
+    mobileToken: { type: http, scheme: bearer, bearerFormat: opaque }
+  requestBodies:
+    SignIn:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [organization, email, password, code]
+            properties:
+              organization: { type: string, pattern: '^[a-z0-9-]{1,80}$' }
+              email: { type: string, format: email, maxLength: 254 }
+              password: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+              code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+  responses:
+    AdminProfile:
+      description: Authenticated profile
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AdminProfile'
+    Appearance:
+      description: Company appearance settings
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Appearance'
+    Error:
+      description: Request error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
+    AdminProfile:
+      type: object
+      additionalProperties: false
+      required: [organization, displayName, role, csrfToken, canManageAppearance]
+      properties:
+        organization: { type: string }
+        displayName: { type: string }
+        role: { enum: [owner, operations, reception, accountant] }
+        csrfToken: { type: string }
+        canManageAppearance: { type: boolean }
+    Appearance:
+      type: object
+      additionalProperties: false
+      required: [palette, version]
+      properties:
+        palette: { enum: [sage, champagne, slate] }
+        version: { type: integer, minimum: 0 }
+    MobileProfile:
+      type: object
+      required: [displayName, role, scopes]
+      properties:
+        displayName: { type: string }
+        role: { enum: [driver, practitioner] }
+        scopes:
+          type: array
+          items:
+            enum: ['appointments:assigned:read', 'journeys:assigned:write']
     Error:
       type: object
       additionalProperties: false

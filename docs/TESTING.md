@@ -20,3 +20,5 @@ node scripts/smoke.mjs
 ```
 
 In each web app run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm audit`. The backend tests marked `mysql` require the local MySQL service. Run migrations and seed twice to test repeatability. The queue tests expect the standalone test services, with the background worker stopped while tests own the queue.
+
+The admin tests cover tenant isolation, sign-in with a real local TOTP enrollment, denial after replay or rate limiting, owner permissions, CSRF and logout on MySQL. The admin browser tests use synthetic responses to exercise the UI independently. Install Chromium with `npx playwright install chromium`, then run `npm run e2e` from `apps/admin-web`. On a machine with Chrome already installed, set `PLAYWRIGHT_CHROME=1` for the test process.

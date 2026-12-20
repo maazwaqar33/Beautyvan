@@ -1,11 +1,12 @@
 # Progress
 
-Current stage is P1.0. Local foundation verification passed. Hosted CI requires an authorized private repository before the next stage.
+Current stage is P1.1. The temporary public development repository is accepted for synthetic work while the client repository is pending. Hosted CI has yet to run.
 
-- Cloned the verified GitHub URL. The repository had no existing commits. Work is on `feature/phase-1-foundation`. GitHub reports public visibility, so the work stays in the local checkout and hosted CI is pending.
+- Work is on `feature/phase-1-foundation`. The foundation is recorded in local commit `1b5bd0a`.
 - Read the project brief locally. Reviewed 28 public sitemap URLs and confirmed Cliento on the booking route and the separate address page.
 - Recorded provisional architecture, scope, controls and website cutover plan.
 - Built the PHP API and Nginx gateway, local MySQL migrations and fixtures, mock outbox worker and scheduler, and two independent Vue projects. The customer build includes both legacy booking paths and currently checks API availability.
+- Implemented company-scoped admin authentication, TOTP, mock password recovery, revocable mobile staff credentials, a database-backed admin overview and owner-controlled palettes.
 
 ## Local verification
 
@@ -21,6 +22,14 @@ Checks ran on 20 December 2026 using PHP 8.6.1, the pinned MySQL 8.4 LTS image a
 | Composer and npm dependency audit | No known advisories reported in these checks. |
 | Staged Gitleaks scan | Passed with secrets redacted. |
 
-The website cutover remains a proposal. Client approval is pending for the website routing method, CTA service mappings, provisional journey and handling of existing Cliento bookings. The next implementation stage is P1.1, with admin authentication, role boundaries, theme and the first API-backed dashboard.
+## P1.1 increment
+
+- Clean MySQL migrations and fixtures passed twice. PHPUnit passed 12 tests and 65 assertions. The tests cover both audiences, recovery delivery and revocation, tenant isolation and appearance authorization.
+- PHP formatting and static analysis passed. Both Vue projects passed lint, type checking, 2 unit tests each and production builds. Three admin Playwright tests passed with simulated API responses.
+- Composer and npm audit reported no advisories in the checked lockfiles. The API smoke check passed through the local reverse proxy, including request size and JSON handling.
+- A local Chrome run completed authenticator sign-in, rendered the MySQL dashboard and signed out successfully.
+- The admin overview counts scoped customers, staff, vehicles and service types. The owner can publish a predefined palette with version checks. Richer booking metrics and cross-app branding remain pending. The native staff session endpoint is ready for a future Flutter client.
+
+The website cutover is planned for the two existing booking paths. The client still needs to approve the routing method, CTA service mappings, provisional journey and treatment of existing Cliento bookings. The service catalogue, availability and booking engine will provide the Cliento replacement. Staff appointments, route status and expiring tracking links will provide the Shipday replacement.
 
 See the [feature checklist](FEATURE_CHECKLIST.md) for pending gates.

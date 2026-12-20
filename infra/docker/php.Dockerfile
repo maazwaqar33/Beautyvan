@@ -12,6 +12,6 @@ RUN printf '%s\n' 'display_errors=Off' 'log_errors=On' 'date.timezone=UTC' > /us
 
 FROM runtime AS application
 COPY backend/composer.json backend/composer.lock ./
-COPY backend/ ./
 RUN --mount=type=cache,target=/root/.cache/composer \
     composer install --no-interaction --prefer-dist --no-progress
+COPY backend/ ./

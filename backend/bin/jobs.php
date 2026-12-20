@@ -33,6 +33,23 @@ $watch = ($argv[2] ?? '') === '--watch';
 do {
     if ($mode === 'scheduler') {
         $worker->releaseExpiredLeases();
+        $db->exec(<<<'SQL'
+            DELETE FROM admin_sessions WHERE expires_at <= UTC_TIMESTAMP(6)
+                OR last_used_at <= UTC_TIMESTAMP(6) - INTERVAL 30 MINUTE
+            SQL);
+        $db->exec('DELETE FROM admin_login_limits WHERE window_started < UTC_TIMESTAMP(6) - INTERVAL 1 DAY');
+        $db->exec('DELETE FROM mobile_sessions WHERE expires_at <= UTC_TIMESTAMP(6)');
+        $db->exec('DELETE FROM admin_recovery WHERE expires_at <= UTC_TIMESTAMP(6)');
+        $db->exec(<<<'SQL'
+            UPDATE mock_notification_inbox SET protected_content = NULL WHERE template = 'admin_password_recovery'
+                AND protected_content IS NOT NULL AND recorded_at < UTC_TIMESTAMP(6) - INTERVAL 20 MINUTE
+            SQL);
+        $db->exec(<<<'SQL'
+            UPDATE outbox_jobs SET payload = JSON_REMOVE(payload, '$.protectedContent')
+            WHERE kind = 'notify' AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.template')) = 'admin_password_recovery'
+                AND JSON_CONTAINS_PATH(payload, 'one', '$.protectedContent')
+                AND available_at < UTC_TIMESTAMP(6) - INTERVAL 20 MINUTE AND state IN ('completed', 'dead')
+            SQL);
     } else {
         while ($worker->processNext()) {
             // Drain jobs that are ready now.

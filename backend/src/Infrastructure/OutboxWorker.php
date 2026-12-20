@@ -68,7 +68,18 @@ final readonly class OutboxWorker
                     throw new UnexpectedValueException('Unsupported mock outbox event.');
                 }
 
-                $this->notifications->deliver($organizationId, $id, $payload['channel'], $payload['template']);
+                $protected = $payload['protectedContent'] ?? null;
+                if ($protected !== null && (!is_string($protected) || strlen($protected) > 512)) {
+                    throw new UnexpectedValueException('Invalid protected mock delivery content.');
+                }
+
+                $this->notifications->deliver(
+                    $organizationId,
+                    $id,
+                    $payload['channel'],
+                    $payload['template'],
+                    $protected,
+                );
                 $finish = $this->db->prepare(<<<'SQL'
                     UPDATE outbox_jobs SET state = 'completed', lease_token = NULL, lease_expires_at = NULL
                     WHERE id = :id AND organization_id = :org AND lease_token = :lease

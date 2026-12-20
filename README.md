@@ -18,7 +18,26 @@ node scripts/smoke.mjs
 
 Use `docker compose --profile jobs up -d worker scheduler` to run the queue and scheduler. Use `docker compose exec -T api php bin/jobs.php inbox` to inspect synthetic delivery records locally.
 
-In separate terminals, run `npm ci` and `npm run dev` in `apps/admin-web` and `apps/customer-web`. The admin app runs on [port 5173](http://127.0.0.1:5173/) and the customer app on [port 5174](http://127.0.0.1:5174/bokning/boka-tid). The P1.0 screens show service health. See [progress](docs/PROGRESS.md) for delivery status.
+In separate terminals, run `npm ci` and `npm run dev` in `apps/admin-web` and `apps/customer-web`. The admin app runs on [port 5173](http://127.0.0.1:5173/) and the customer app on [port 5174](http://127.0.0.1:5174/bokning/boka-tid). The customer scaffold currently checks service health. See [progress](docs/PROGRESS.md) for delivery status.
+
+### Create a synthetic admin
+
+Run the migrations and seed first. Pipe a synthetic passphrase of 12 to 128 bytes on standard input to the following CLI command. It returns a one-time authenticator setup URI for that account. Use the URI or its `secret` parameter to add the time-based account in an authenticator app.
+
+```sh
+docker compose exec -T api php bin/create-admin.php demo-north staff-01 owner@example.test owner
+```
+
+Sign in with company code `demo-north`, the email and passphrase you enrolled, and the current authenticator code. Each staff record can have one account per company. The development demo accepts addresses ending in `.test`.
+
+For a local password reset, request a code from the admin sign-in screen. Run the worker and read the active simulator message for that demo account.
+
+```sh
+docker compose exec -T api php bin/jobs.php worker
+docker compose exec -T api php bin/recovery-inbox.php demo-north owner@example.test
+```
+
+Enter the recovery code, a new passphrase and the current authenticator code. Wait for the next authenticator code before signing in again.
 
 ## Documentation
 

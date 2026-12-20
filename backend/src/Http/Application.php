@@ -28,8 +28,10 @@ final class Application
             ServerRequestInterface $request,
             ResponseInterface $response,
         ): ResponseInterface {
-            return self::json($response, ['status' => 'ok']);
+            return JsonResponse::write($response, ['status' => 'ok']);
         });
+        (new AdminRoutes())->mount($app);
+        (new MobileRoutes())->mount($app);
 
         $app->addRoutingMiddleware();
         $errors = $app->addErrorMiddleware(false, false, false);
@@ -38,6 +40,7 @@ final class Application
             Throwable $error,
         ) use ($factory): ResponseInterface {
             [$status, $code, $message] = match (true) {
+                $error instanceof HttpProblem => [$error->status, $error->errorCode, $error->getMessage()],
                 $error instanceof HttpNotFoundException => [404, 'not_found', 'Route not found.'],
                 $error instanceof HttpMethodNotAllowedException => [405, 'method_not_allowed', 'Unsupported method.'],
                 default => [500, 'internal_error', 'An internal error occurred.'],
@@ -47,11 +50,14 @@ final class Application
             if ($error instanceof HttpMethodNotAllowedException) {
                 $response = $response->withHeader('Allow', implode(', ', $error->getAllowedMethods()));
             }
+            if ($status === 429) {
+                $response = $response->withHeader('Retry-After', '600');
+            }
             if ($status === 500) {
                 error_log('Beauty Van API internal error, request ' . (string) $request->getAttribute('requestId'));
             }
 
-            return self::json($response, [
+            return JsonResponse::write($response, [
                 'code' => $code,
                 'message' => $message,
                 'requestId' => (string) $request->getAttribute('requestId'),
@@ -71,12 +77,5 @@ final class Application
         });
 
         return $app;
-    }
-
-    /** @param array<string, string> $payload */
-    private static function json(ResponseInterface $response, array $payload): ResponseInterface
-    {
-        $response->getBody()->write(json_encode($payload, JSON_THROW_ON_ERROR));
-        return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
     }
 }
